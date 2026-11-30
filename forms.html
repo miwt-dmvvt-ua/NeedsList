@@ -1,0 +1,1228 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Форми документів — NeedsList</title>
+<link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css">
+<meta name="theme-color" content="#0a2540">
+<script>
+if (location.protocol === 'http:' || location.protocol === 'https:') {
+  const l = document.createElement('link'); l.rel = 'manifest'; l.href = 'manifest.webmanifest'; document.head.appendChild(l);
+}
+</script>
+<script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+<style>
+.forms-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin:16px 0}
+.form-card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(15,23,42,.06)}
+.form-card h3{margin:0;font-size:1.05rem;color:#0a2540}
+.form-card .org{font-size:12px;font-weight:700;color:#1f6fa8;text-transform:uppercase;letter-spacing:.04em}
+.form-card p{margin:0;color:#475569;font-size:13.5px;line-height:1.4;flex:1}
+.form-card .tags{display:flex;flex-wrap:wrap;gap:6px}
+.form-card .tag{background:#f1f5f9;color:#334155;border-radius:999px;padding:3px 8px;font-size:11px}
+.form-card .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.preview-box{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:20px 22px;margin-top:16px}
+.preview-box h2{margin:0 0 4px;color:#0a2540}
+.preview-box .meta{color:#64748b;font-size:13px;margin-bottom:14px}
+.preview-box table{width:100%;border-collapse:collapse;font-size:13px}
+.preview-box th,.preview-box td{border:1px solid #e2e8f0;padding:8px 10px;text-align:left;vertical-align:top}
+.preview-box th{background:#f8fafc;width:32%}
+.doc-section{margin:14px 0}
+.doc-section h4{margin:0 0 6px;color:#0b3a6f}
+.doc-check{margin:8px 0 0;padding-left:1.2rem;line-height:1.45;color:#334155;font-size:13.5px}
+.doc-check li{margin:4px 0}
+
+.form-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 14px}
+.form-tabs button{background:#f1f5f9;border:1px solid #e2e8f0;color:#0a2540;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer}
+.form-tabs button.on{background:#0a2540;color:#fff;border-color:#0a2540}
+.example-block{background:#f8fafc;border-left:4px solid #1f6fa8;padding:12px 14px;margin:10px 0;border-radius:0 8px 8px 0}
+.example-block h5{margin:0 0 6px;color:#0b3a6f;font-size:13px}
+.example-block pre,.example-block .ex{margin:0;white-space:pre-wrap;font-family:inherit;font-size:13px;line-height:1.45;color:#334155}
+.criteria-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;margin:10px 0}
+.crit-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fff}
+.crit-card h5{margin:0 0 6px;color:#0a2540}
+.crit-card .score{font-size:12px;font-weight:700;color:#1f6fa8}
+.crit-card ul{margin:6px 0 0;padding-left:1.1rem;font-size:13px;color:#475569}
+.partner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:10px 0}
+.partner-card{border:1px solid #e2e8f0;border-radius:10px;padding:12px;background:#fff}
+.partner-card .ptype{font-size:11px;font-weight:700;color:#1f6fa8;text-transform:uppercase}
+.partner-card h5{margin:4px 0}
+.partner-card p{margin:0;font-size:13px;color:#475569}
+.partner-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.partner-tools a,.partner-tools button{font-size:13px}
+.hint-ok{color:#166534}.hint-warn{color:#b45309}.hint-bad{color:#b91c1c}
+
+@media print{
+  header,.forms-toolbar,.forms-grid,.no-print{display:none!important}
+  .preview-box{border:none;box-shadow:none;padding:0}
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main>
+  <div class="dash-head">
+    <div>
+      <h2>Форми та шаблони документів</h2>
+      <p class="muted">Актуальні структури для сектору морського та внутрішнього водного транспорту України — під міжнародні організації та грантові програми (<span id="formsYearRange">2024–2028</span>)</p>
+    </div>
+  </div>
+
+  <div class="card forms-toolbar no-print">
+    <div class="bar">
+      <label>Мова шаблону
+        <select id="lang"><option value="uk">Українська</option><option value="en">English</option></select>
+      </label>
+      <label>Підприємство (опційно)
+        <select id="enterprise"><option value="">— Усі / не обрано —</option></select>
+      </label>
+      <button type="button" id="btnRefresh" class="ghost">Оновити дані потреб</button>
+    </div>
+    <p class="muted" style="margin:8px 0 0">Шаблони сформовані за публічними структурами донорів. Вони <b>не замінюють</b> офіційні портали подання (PADOR/PROSPECT, WB, EBRD, IMO тощо), але допомагають підготувати пакет для сектору портів, флоту, внутрішніх водних шляхів і безпеки судноплавства.</p>
+  </div>
+
+  <div id="catalog" class="forms-grid"></div>
+  <div id="preview" class="preview-box" hidden></div>
+  <div id="partnersHub" class="card" style="margin-top:18px">
+    <h3 style="margin:0 0 6px">Пошук партнерів для консорціуму</h3>
+    <p class="muted" style="margin:0 0 10px">Типові ролі для CEF Transport і Horizon Europe (морський / ВВП сектор). Це орієнтир для формування консорціуму — перевіряйте актуальні вимоги теми конкурсу.</p>
+    <div class="partner-tools no-print">
+      <a class="ghost" style="display:inline-block;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none" href="https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/how-to-participate/partner-search" target="_blank" rel="noopener">EU Partner Search</a>
+      <a class="ghost" style="display:inline-block;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none" href="https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/programmes/horizon" target="_blank" rel="noopener">Horizon calls</a>
+      <a class="ghost" style="display:inline-block;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none" href="https://cinea.ec.europa.eu/programmes/connecting-europe-facility_en" target="_blank" rel="noopener">CINEA CEF</a>
+      <a class="ghost" style="display:inline-block;padding:8px 12px;border:1px solid #cbd5e1;border-radius:8px;text-decoration:none" href="https://www.imo.org/en/OurWork/TechnicalCooperation/Pages/ITCP.aspx" target="_blank" rel="noopener">IMO ITCP</a>
+    </div>
+    <div id="partnerRoles" class="partner-grid"></div>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let U, needs = [], enterprises = [], activeForm = null;
+
+const FORMS = [
+  {
+    id: 'cef_transport',
+    org: 'EU CEF Transport (CINEA)',
+    title_uk: 'CEF Transport — повний пакет заявки (порти / ВВП / TEN-T)',
+    title_en: 'CEF Transport — full application package (ports / IWW / TEN-T)',
+    tags: ['CEF', 'CINEA', 'TEN-T', 'Part A/B', 'Ukraine eligible'],
+    blurb_uk: 'Структура заявки за логікою CEF Transport 2021–2027 (Funding & Tenders Portal): Part A, Part B, обов’язкові додатки, критерії відбору. Україна — країна, асоційована до CEF.',
+    blurb_en: 'Application structure aligned with CEF Transport 2021–2027: Part A, Part B, mandatory annexes, award criteria. Ukraine is CEF-associated.'
+  },
+  {
+    id: 'horizon_zewt_ports',
+    org: 'Horizon Europe / ZEWT',
+    title_uk: 'Horizon Europe — Ports of the Future (ZEWT Partnership)',
+    title_en: 'Horizon Europe — Ports of the Future (ZEWT Partnership)',
+    tags: ['Horizon Europe', 'ZEWT', 'CL5', 'Ports', 'IA'],
+    blurb_uk: 'Інноваційна дія для зеленої та цифрової трансформації малих і середніх морських та річкових портів (партнерство Zero Emission Waterborne Transport).',
+    blurb_en: 'Innovation Action for green and digital transformation of small/medium maritime and inland ports under ZEWT Partnership.'
+  },
+  {
+    id: 'horizon_autonomous',
+    org: 'Horizon Europe / CL5',
+    title_uk: 'Horizon Europe — Autonomous vessels (SSS & IWW)',
+    title_en: 'Horizon Europe — Autonomous vessels (short sea & IWW)',
+    tags: ['Horizon Europe', 'MASS', 'IWW', 'IA'],
+    blurb_uk: 'Демонстрація дистанційно керованих та автономних суден у короткому морі та на внутрішніх водних шляхах (ступені автоматизації 3–4).',
+    blurb_en: 'Demonstration of remotely controlled and autonomous vessels in short-sea shipping and inland waterways (automation degrees 3–4).'
+  },
+  {
+    id: 'horizon_marlen',
+    org: 'Horizon Europe / MarLEN',
+    title_uk: 'MarLEN / ZEWT — zero-emission waterborne R&I',
+    title_en: 'MarLEN / ZEWT — zero-emission waterborne R&I',
+    tags: ['MarLEN', 'ZEWT', 'R&I', 'Fuels'],
+    blurb_uk: 'Рамка для R&I проєктів zero-emission waterborne: палива, електрифікація, енергоефективність, дизайн/ретрофіт, цифровізація, портова інфраструктура.',
+    blurb_en: 'Framework for zero-emission waterborne R&I: fuels, electrification, efficiency, design/retrofit, digitalisation, port infrastructure.'
+  },
+  {
+    id: 'ukraine_facility',
+    org: 'EU / Ukraine Facility',
+    title_uk: 'Ukraine Facility — investment / reform package (транспорт)',
+    title_en: 'Ukraine Facility — investment brief (transport)',
+    tags: ['EU', 'Ukraine Facility', '2024–2027', 'Порти', 'Логістика'],
+    blurb_uk: 'Структура інвестиційного брифу під Ukraine Facility: проблема, реформа/інвестиція, кошторис, індикатори, захисні заходи.',
+    blurb_en: 'Investment brief structure aligned with Ukraine Facility logic: problem, reform/investment, budget, indicators, safeguards.'
+  },
+  {
+    id: 'imo_itcp',
+    org: 'IMO',
+    title_uk: 'IMO ITCP — запит технічної допомоги',
+    title_en: 'IMO ITCP — technical assistance request',
+    tags: ['IMO', 'ITCP', 'Безпека', 'Capacity'],
+    blurb_uk: 'Запит за логікою Integrated Technical Cooperation Programme: розрив спроможностей, інструменти ІМО, бенефіціари, результати.',
+    blurb_en: 'IMO ITCP-style request: capacity gap, IMO instruments, beneficiaries, outputs.'
+  },
+  {
+    id: 'ebrd_eib',
+    org: 'EBRD / EIB',
+    title_uk: 'EBRD/EIB — project concept (портова інфраструктура)',
+    title_en: 'EBRD/EIB — project concept (port infrastructure)',
+    tags: ['EBRD', 'EIB', 'Порти', 'ESG'],
+    blurb_uk: 'Концепт проєкту: спонсор, технічний обсяг, CAPEX, економіка, E&S, закупівлі.',
+    blurb_en: 'Project concept: sponsor, scope, CAPEX, economics, E&S, procurement.'
+  },
+  {
+    id: 'world_bank_ipf',
+    org: 'World Bank',
+    title_uk: 'World Bank IPF — components & results framework',
+    title_en: 'World Bank IPF — components & results framework',
+    tags: ['World Bank', 'IPF', 'Results'],
+    blurb_uk: 'Компоненти проєкту, PDO, індикатори, закупівлі, екологічні/соціальні рамки.',
+    blurb_en: 'Project components, PDO-level results, indicators, procurement, E&S framework.'
+  },
+  {
+    id: 'undp_rbm',
+    org: 'UNDP',
+    title_uk: 'UNDP RBM — progress / needs contribution',
+    title_en: 'UNDP RBM — progress / needs contribution',
+    tags: ['UNDP', 'RBM', 'Indicators'],
+    blurb_uk: 'Внесок у RBM: outcome/outputs, baseline–target–actual, ризики, уроки.',
+    blurb_en: 'RBM contribution: outcome/outputs, baseline–target–actual, risks, lessons.'
+  },
+  {
+    id: 'gcf_ports',
+    org: 'GCF / climate',
+    title_uk: 'GCF concept outline — кліматична стійкість портів',
+    title_en: 'GCF concept outline — port climate resilience',
+    tags: ['GCF', 'Climate', 'Adaptation'],
+    blurb_uk: 'Концепт адаптації: кліматичні ризики порту/шляху, бар’єри, компоненти, фінансування.',
+    blurb_en: 'Adaptation concept: climate risks, barriers, components, financing.'
+  },
+  {
+    id: 'needs_register_en',
+    org: 'NeedsList',
+    title_uk: 'Міжнародний реєстр потреб (EN) — Maritime & IWW',
+    title_en: 'International needs register (EN) — Maritime & IWW',
+    tags: ['Register', 'EN', 'Export'],
+    blurb_uk: 'Двомовний реєстр потреб сектору для донорських консультацій і технічних місій.',
+    blurb_en: 'Bilingual sector needs register for donor consultations and technical missions.'
+  }
+];
+
+(async () => {
+  U = await requireUser('admin');
+  if (!U) return;
+  topbar(U);
+  // Add forms link highlight is via topbar pages list — ensure topbar includes forms
+  renderCatalog();
+  applyFormsYearLabels();
+  $('btnRefresh').onclick = loadData;
+  $('lang').onchange = () => { if (activeForm) openForm(activeForm); };
+  $('enterprise').onchange = () => { if (activeForm) openForm(activeForm); };
+  await loadData();
+})();
+
+async function loadData() {
+  const [nr, er] = await Promise.all([
+    sb.from('nl_needs').select('*').order('created_at', { ascending: false }),
+    sb.from('nl_enterprises').select('id,name,name_en').order('name')
+  ]);
+  needs = nr.data || [];
+  enterprises = er.data || [];
+  const sel = $('enterprise');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">— Усі / не обрано —</option>' +
+    enterprises.map(e => '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>').join('');
+  sel.value = cur;
+  toast('Дані потреб оновлено (' + needs.length + ')', 'info');
+  if (activeForm) openForm(activeForm);
+}
+
+function filteredNeeds() {
+  const ent = $('enterprise').value;
+  return needs.filter(n => !ent || String(n.enterprise_id) === String(ent));
+}
+
+
+/** Dynamic programme years: from 2024 through current+2 (auto-extends each calendar year). */
+function programmeYearRange() {
+  const start = 2024;
+  const end = Math.max(2028, new Date().getFullYear() + 2);
+  return { start, end, label: start + "–" + end };
+}
+function applyFormsYearLabels() {
+  const y = programmeYearRange();
+  const el = document.getElementById("formsYearRange");
+  if (el) el.textContent = y.label;
+  // Programme windows in catalog tags are fixed per programme (e.g. Ukraine Facility 2024–2027) and are NOT rewritten here.
+}
+
+function renderCatalog() {
+  $('catalog').innerHTML = FORMS.map(f =>
+    '<article class="form-card kpi-click" data-id="' + f.id + '" tabindex="0" role="button" title="Відкрити шаблон">' +
+      '<div class="org">' + esc(f.org) + '</div>' +
+      '<h3>' + esc(f.title_uk) + '</h3>' +
+      '<p>' + esc(f.blurb_uk) + '</p>' +
+      '<div class="tags">' + f.tags.map(t => '<span class="tag">' + esc(t) + '</span>').join('') + '</div>' +
+      '<div class="actions">' +
+        '<button type="button" class="open-form" data-id="' + f.id + '" data-tab="template">Шаблон</button>' +
+        '<button type="button" class="ghost open-form" data-id="' + f.id + '" data-tab="examples">Приклади</button>' +
+        '<button type="button" class="ghost open-form" data-id="' + f.id + '" data-tab="criteria">Критерії</button>' +
+        '<button type="button" class="ghost open-form" data-id="' + f.id + '" data-tab="partners">Партнери</button>' +
+      '</div>' +
+    '</article>'
+  ).join('');
+  $('catalog').querySelectorAll('.open-form').forEach(b => b.onclick = (e) => { e.stopPropagation(); openForm(b.dataset.id, b.dataset.tab || 'template'); });
+  $('catalog').querySelectorAll('.form-card.kpi-click').forEach(card => {
+    card.onclick = (e) => { if (e.target.closest('.actions')) return; openFormModal(card.dataset.id); };
+    card.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openFormModal(card.dataset.id); } };
+  });
+  applyFormsYearLabels();
+}
+
+function openForm(id, tab) {
+  activeForm = id;
+  const f = FORMS.find(x => x.id === id);
+  if (!f) return;
+  const lang = $('lang').value;
+  const list = filteredNeeds();
+  const title = lang === 'en' ? f.title_en : f.title_uk;
+  const tabId = tab || 'template';
+  const body =
+    tabId === 'template' ? buildFormBody(id, lang, list) :
+    tabId === 'examples' ? buildExamples(id, lang, list) :
+    tabId === 'criteria' ? buildCriteria(id, lang) :
+    tabId === 'partners' ? buildPartners(id, lang) :
+    buildFormBody(id, lang, list);
+
+  const tabs = [
+    ['template', lang === 'en' ? 'Template' : 'Шаблон'],
+    ['examples', lang === 'en' ? 'Filled examples' : 'Приклади заповнення'],
+    ['criteria', lang === 'en' ? 'Evaluation criteria' : 'Критерії оцінки'],
+    ['partners', lang === 'en' ? 'Consortium partners' : 'Партнери консорціуму']
+  ].map(([k, label]) =>
+    '<button type="button" class="' + (k === tabId ? 'on' : '') + '" data-tab="' + k + '">' + label + '</button>'
+  ).join('');
+
+  $('preview').hidden = false;
+  $('preview').innerHTML =
+    '<div class="no-print" style="display:flex;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap">' +
+      '<strong>' + esc(f.org) + '</strong>' +
+      '<span><button type="button" class="ghost" onclick="window.print()">Друк / PDF</button></span>' +
+    '</div>' +
+    '<h2>' + esc(title) + '</h2>' +
+    '<div class="meta">Maritime &amp; IWW · ' + esc(new Date().toLocaleString('uk-UA')) +
+      ' · Needs: ' + list.length + ' · Total ≈ ' + fmt(sumUsd(list)) + ' USD</div>' +
+    '<div class="form-tabs no-print">' + tabs + '</div>' +
+    '<div id="formTabBody">' + body + '</div>';
+
+  $('preview').querySelectorAll('.form-tabs button').forEach(b => {
+    b.onclick = () => openForm(id, b.dataset.tab);
+  });
+  $('preview').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+
+function sumUsd(list) {
+  return list.reduce((a, n) => a + Number(n.total_usd || 0), 0);
+}
+
+function needsTable(list, lang) {
+  if (!list.length) return '<p class="muted">Немає потреб для обраного фільтра. Додайте позиції в реєстрі або оберіть інше підприємство.</p>';
+  const head = lang === 'en'
+    ? ['#','Need','Specs','Qty','Unit','Unit price USD','Total USD','Urgency','Country']
+    : ['№','Потреба','Характеристики','К-сть','Од.','Ціна USD','Сума USD','Терміновість','Країна'];
+  const rows = list.map((n, i) => {
+    const name = lang === 'en' ? (n.name_en || n.name || '') : (n.name || '');
+    const specs = lang === 'en' ? (n.specs_en || n.specs || '') : (n.specs || '');
+    return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(name) + '</b></td><td>' + esc(specs) + '</td><td>' +
+      esc(n.quantity) + '</td><td>' + esc(n.unit || '') + '</td><td class="r">' + fmt(n.unit_price_usd) +
+      '</td><td class="r"><b>' + fmt(n.total_usd) + '</b></td><td>' + esc(n.urgency || '') + '</td><td>' +
+      esc(n.origin_country || '—') + '</td></tr>';
+  }).join('');
+  return '<table><thead><tr>' + head.map(h => '<th>' + h + '</th>').join('') +
+    '</tr></thead><tbody>' + rows + '</tbody><tfoot><tr><th colspan="6">' +
+    (lang === 'en' ? 'TOTAL' : 'РАЗОМ') + '</th><th class="r">' + fmt(sumUsd(list)) +
+    '</th><th colspan="2"></th></tr></tfoot></table>';
+}
+
+
+/** Top-k register lines by total cost, as readable text (used by filled examples). */
+function topNeedLines(list, lang, k) {
+  const en = lang === 'en';
+  return list.slice().sort((a, b) => Number(b.total_usd || 0) - Number(a.total_usd || 0)).slice(0, k || 3).map((n, i) =>
+    (i + 1) + '. ' + ((en ? (n.name_en || n.name) : n.name) || '—') + ' — ' + Number(n.quantity || 0) + ' ' + (n.unit || '') +
+    ' × ' + fmt(n.unit_price_usd) + ' = ' + fmt(n.total_usd) + ' USD' +
+    (n.origin_country ? ' (' + n.origin_country + ')' : '')
+  ).join('\n') || (en ? '[add needs to the register to see real lines here]' : '[додайте потреби до реєстру — тут з’являться реальні позиції]');
+}
+
+function buildExamples(id, lang, list) {
+  const en = lang === 'en';
+  const total = fmt(sumUsd(list));
+  const n = list[0];
+  const sampleNeed = n
+    ? ((en ? (n.name_en || n.name) : n.name) || 'Port mobile crane / harbour tug')
+    : (en ? 'Mobile harbour crane 100–120 t' : 'Мобільний портовий кран 100–120 т');
+
+  const blocks = [];
+
+  if (id === 'cef_transport') {
+    blocks.push({
+      t: en ? 'Part A — Abstract (example)' : 'Part A — Анотація (приклад)',
+      c: en
+        ? 'The action upgrades maritime and inland waterway capacity on TEN-T links serving Ukraine–EU trade. It combines works on port handling equipment and navigation safety systems with studies for corridor interoperability. The package addresses bottlenecks identified in the national needs register (indicative envelope ' + total + ' USD, ' + list.length + ' lines). Expected results: higher throughput, safer navigation and improved multimodal connectivity with EU partners.'
+        : 'Дія підвищує спроможність морського та внутрішнього водного транспорту на ланках TEN-T, що обслуговують торгівлю Україна–ЄС. Поєднує роботи з портового обладнання та систем безпеки судноплавства з дослідженнями інтероперабельності коридору. Пакет усуває вузькі місця з національного реєстру потреб (орієнтовно ' + total + ' USD, ' + list.length + ' позицій). Очікувані результати: вища пропускна здатність, безпечніша навігація та краща мультимодальна зв’язність з партнерами ЄС.'
+    });
+    blocks.push({
+      t: en ? 'Part A — Title (example)' : 'Part A — Назва (приклад)',
+      c: en
+        ? 'Resilient port and IWW capacity on Ukraine–EU TEN-T corridors'
+        : 'Стійка портова та річкова спроможність на коридорах TEN-T Україна–ЄС'
+    });
+    blocks.push({
+      t: en ? 'Part B — Needs baseline (example paragraph)' : 'Part B — Базова лінія потреб (приклад абзацу)',
+      c: en
+        ? 'Baseline: limited handling capacity and aged navigation aids constrain reliable waterborne logistics under recovery conditions. Priority line item example: «' + sampleNeed + '». Without intervention, traffic shifts to less efficient modes and corridor reliability remains below TEN-T performance expectations.'
+        : 'Базова лінія: обмежена перевантажувальна спроможність і застарілі засоби навігації стримують надійну водну логістику в умовах відновлення. Приклад пріоритетної позиції: «' + sampleNeed + '». Без втручання вантажі зміщуються на менш ефективні види транспорту, а надійність коридору лишається нижчою за очікування TEN-T.'
+    });
+    blocks.push({
+      t: en ? 'Work package sketch' : 'Ескіз робочих пакетів',
+      c: en
+        ? 'WP1 Project management & coordination\\nWP2 Detailed design / studies\\nWP3 Works — port equipment & civil interfaces\\nWP4 Navigation safety / digital systems\\nWP5 Communication, training & exploitation'
+        : 'РП1 Управління та координація\\nРП2 Детальне проєктування / дослідження\\nРП3 Роботи — портове обладнання та інженерні інтерфейси\\nРП4 Безпека судноплавства / цифрові системи\\nРП5 Комунікація, навчання та використання результатів'
+    });
+  } else if (id === 'horizon_zewt_ports' || id === 'horizon_autonomous' || id === 'horizon_marlen') {
+    blocks.push({
+      t: en ? 'Excellence — objectives (example)' : 'Excellence — цілі (приклад)',
+      c: en
+        ? 'Demonstrate at operational scale integrated solutions for zero-emission and digital port/waterborne services, anchored in real end-user needs from Ukrainian maritime and IWW operators (register total ≈ ' + total + ' USD).'
+        : 'Продемонструвати в операційному масштабі інтегровані рішення для zero-emission і цифрових портових/водних сервісів на основі реальних потреб українських операторів (реєстр ≈ ' + total + ' USD).'
+    });
+    blocks.push({
+      t: en ? 'Impact — outcome statement (example)' : 'Impact — формулювання результату (приклад)',
+      c: en
+        ? 'By month 36, pilot sites show measurable reduction of local emissions and improved operational reliability; blueprints and training modules are published for replication in TEN-T ports.'
+        : 'До 36-го місяця пілотні майданчики демонструють вимірюване зниження локальних викидів і вищу операційну надійність; публікуються моделі та навчальні модулі для масштабування в портах TEN-T.'
+    });
+    blocks.push({
+      t: en ? 'Use-case from needs register' : 'Use-case з реєстру потреб',
+      c: en
+        ? 'Primary use-case equipment/system: «' + sampleNeed + '». Integration path: demonstration → validation → procurement specification for follow-on investment (CEF/IFI).'
+        : 'Основний use-case: «' + sampleNeed + '». Шлях: демонстрація → валідація → специфікація для подальших інвестицій (CEF/МФО).'
+    });
+  } else if (id === 'ukraine_facility') {
+    blocks.push({ t: en ? 'Problem statement (example)' : 'Проблема (приклад)', c: en
+      ? 'Ukrainian ports and inland waterways carry export and recovery cargo under degraded conditions. The documented register of ' + list.length + ' lines (≈ ' + total + ' USD) shows equipment, navigation-safety and energy-resilience gaps that limit throughput and safety.'
+      : 'Українські порти та внутрішні водні шляхи забезпечують експортні й відновлювальні вантажопотоки в деградованих умовах. Задокументований реєстр із ' + list.length + ' позицій (≈ ' + total + ' USD) показує прогалини в обладнанні, безпеці навігації та енергостійкості, що обмежують пропускну здатність і безпеку.' });
+    blocks.push({ t: en ? 'Investment — top lines from the register' : 'Інвестиція — найбільші позиції реєстру', c: topNeedLines(list, lang, 3) });
+    blocks.push({ t: en ? 'Indicators (example — fill with verified baselines)' : 'Індикатори (приклад — заповніть підтвердженими базовими значеннями)', c: en
+      ? 'Handling capacity, t/year: baseline [..] → target [..]\nShare of vessels served without delay, %: [..] → [..]\nNavigation aids operational, %: [..] → [..]'
+      : 'Перевантажувальна спроможність, т/рік: база [..] → ціль [..]\nЧастка суден, обслугованих без затримок, %: [..] → [..]\nСправні засоби навігації, %: [..] → [..]' });
+  } else if (id === 'imo_itcp') {
+    blocks.push({ t: en ? 'Identified capacity gap (example)' : 'Виявлена прогалина спроможності (приклад)', c: en
+      ? 'The maritime administration and port operators need technical assistance to maintain compliance (SOLAS, MARPOL, STCW, ISPS) while operating under wartime constraints, including surveys, port-state control, VTS and search-and-rescue readiness.'
+      : 'Морській адміністрації та портовим операторам потрібна технічна допомога для підтримання відповідності (SOLAS, MARPOL, STCW, ISPS) в умовах воєнних обмежень, зокрема щодо оглядів, контролю державою порту, VTS і готовності ПРР.' });
+    blocks.push({ t: en ? 'Requested equipment / support from the register' : 'Запитувані обладнання / підтримка з реєстру', c: topNeedLines(list, lang, 3) });
+    blocks.push({ t: en ? 'Expected capacity outputs (example)' : 'Очікувані результати (приклад)', c: en
+      ? 'Output 1: [N] officers trained and certified\nOutput 2: updated procedures aligned with IMO instruments\nOutput 3: equipment commissioned and handed over to [beneficiary institution]'
+      : 'Результат 1: [N] фахівців пройшли навчання та сертифікацію\nРезультат 2: оновлені процедури відповідно до інструментів ІМО\nРезультат 3: обладнання введено в експлуатацію та передано [бенефіціару]' });
+  } else if (id === 'ebrd_eib' || id === 'world_bank_ipf') {
+    const wb = id === 'world_bank_ipf';
+    blocks.push({ t: en ? (wb ? 'Project Development Objective (example)' : 'Project rationale (example)') : (wb ? 'Мета розвитку проєкту (PDO, приклад)' : 'Обґрунтування проєкту (приклад)'), c: en
+      ? (wb ? 'To restore and increase the capacity, safety and climate-resilience of selected Ukrainian port and inland-waterway assets.' : 'Sponsor-led investment in port handling and safety equipment to restore throughput and secure bankable revenue on the Ukraine–EU corridors.')
+      : (wb ? 'Відновити та підвищити спроможність, безпеку й кліматичну стійкість обраних активів українських портів і внутрішніх водних шляхів.' : 'Інвестиція оператора в портове перевантажувальне обладнання та засоби безпеки для відновлення пропускної здатності й забезпечення банківських грошових потоків на коридорах Україна–ЄС.') });
+    blocks.push({ t: en ? 'Component / CAPEX lines from the register' : 'Компонент / CAPEX-позиції з реєстру', c: topNeedLines(list, lang, 4) + '\n' + (en ? 'TOTAL ≈ ' : 'РАЗОМ ≈ ') + total + ' USD' });
+    blocks.push({ t: en ? 'Procurement and E&S (example)' : 'Закупівлі та E&S (приклад)', c: en
+      ? 'Procurement method: [ICB / NCB / direct selection] per donor rules; Environmental & social screening category: [..]; emergency-repair exemptions: [..].'
+      : 'Метод закупівлі: [міжнародні / національні торги / пряма закупівля] за правилами донора; категорія екологічного та соціального скринінгу: [..]; винятки для аварійних ремонтів: [..].' });
+  } else if (id === 'undp_rbm') {
+    blocks.push({ t: en ? 'Outcome / outputs (example)' : 'Outcome / outputs (приклад)', c: en
+      ? 'Outcome: communities and economic actors benefit from restored, safer waterborne logistics.\nOutput 1: priority equipment delivered and operational.\nOutput 2: staff trained in safe operation and maintenance.'
+      : 'Outcome: громади та економічні суб’єкти отримують вигоду від відновленої, безпечнішої водної логістики.\nOutput 1: пріоритетне обладнання поставлено й працює.\nOutput 2: персонал навчено безпечній експлуатації та обслуговуванню.' });
+    blocks.push({ t: en ? 'Indicator table (baseline / target / actual)' : 'Таблиця індикаторів (база / ціль / факт)', c: en
+      ? 'Pieces of priority equipment commissioned: baseline 0 → target ' + list.length + ' lines → actual [..]\nRegister value delivered, USD: 0 → ' + total + ' → [..]'
+      : 'Одиниць пріоритетного обладнання введено: база 0 → ціль ' + list.length + ' позицій → факт [..]\nВартість реєстру, поставлена, USD: 0 → ' + total + ' → [..]' });
+    blocks.push({ t: en ? 'Contribution from the register' : 'Внесок із реєстру', c: topNeedLines(list, lang, 3) });
+  } else if (id === 'gcf_ports') {
+    blocks.push({ t: en ? 'Climate risk (example)' : 'Кліматичний ризик (приклад)', c: en
+      ? 'Port and waterway assets are exposed to low-water periods, storm surge and extreme heat that reduce navigability and damage quays and equipment. [Add hazard data, source and return period.]'
+      : 'Активи портів і водних шляхів вразливі до маловоддя, штормових нагонів і спеки, що знижують судноплавність і пошкоджують причали та обладнання. [Додайте дані про загрози, джерело та період повторюваності.]' });
+    blocks.push({ t: en ? 'Adaptation components from the register' : 'Адаптаційні компоненти з реєстру', c: topNeedLines(list, lang, 3) });
+    blocks.push({ t: en ? 'Financing (example)' : 'Фінансування (приклад)', c: en
+      ? 'Total investment need ≈ ' + total + ' USD. Requested GCF share: [..]%; co-financing: [..]; instrument: [grant / concessional loan].'
+      : 'Загальна потреба в інвестиціях ≈ ' + total + ' USD. Запитувана частка GCF: [..]%; співфінансування: [..]; інструмент: [грант / пільговий кредит].' });
+  } else if (id === 'needs_register_en') {
+    blocks.push({ t: en ? 'Cover summary (example)' : 'Титульне резюме (приклад)', c: en
+      ? 'National register of maritime and inland-waterway needs: ' + list.length + ' lines, total ≈ ' + total + ' USD. Prepared in UA/EN for donor screening.'
+      : 'Національний реєстр потреб морського та ВВП транспорту: ' + list.length + ' позицій, разом ≈ ' + total + ' USD. Підготовлено UA/EN для відбору донорами.' });
+    blocks.push({ t: en ? 'Top lines (real data from the register)' : 'Найбільші позиції (реальні дані реєстру)', c: topNeedLines(list, lang, 5) });
+  } else {
+    blocks.push({
+      t: en ? 'Narrative example' : 'Приклад наративу',
+      c: en
+        ? 'The proposed package responds to documented equipment and capacity gaps in the maritime/IWW sector. Indicative cost from the national register: ' + total + ' USD (' + list.length + ' lines). Implementation will follow donor procurement and E&S rules.'
+        : 'Запропонований пакет відповідає задокументованим розривам обладнання та спроможності в секторі морського/ВВП транспорту. Орієнтовна вартість з національного реєстру: ' + total + ' USD (' + list.length + ' позицій). Реалізація — за правилами донора щодо закупівель і E&S.'
+    });
+    blocks.push({
+      t: en ? 'Line-item example' : 'Приклад позиції',
+      c: sampleNeed
+    });
+  }
+
+  blocks.push({
+    t: en ? 'How to use these examples' : 'Як користуватися прикладами',
+    c: en
+      ? 'Replace bracketed assumptions with verified data, GIS locations, permits status and official cost estimates. Examples are illustrative — not official donor text.'
+      : 'Замініть припущення на перевірені дані, GIS-локації, статус дозволів і офіційні кошториси. Приклади ілюстративні — не є офіційним текстом донора.'
+  });
+
+  return '<p class="muted">' + (en
+    ? 'Illustrative filled fragments. Adapt to the exact call text and national approvals.'
+    : 'Ілюстративні фрагменти заповнення. Адаптуйте до тексту конкурсу та національних погоджень.') + '</p>' +
+    blocks.map(b => '<div class="example-block"><h5>' + esc(b.t) + '</h5><div class="ex">' + esc(b.c).replace(/\\n/g, '<br>') + '</div></div>').join('');
+}
+
+function buildCriteria(id, lang) {
+  const en = lang === 'en';
+  const C = CRITERIA_BANK[id] || CRITERIA_BANK._generic;
+  const intro = en ? C.intro_en : C.intro_uk;
+  const cards = (en ? C.cards_en : C.cards_uk).map(c =>
+    '<div class="crit-card"><h5>' + esc(c.t) + '</h5>' +
+    (c.s ? '<div class="score">' + esc(c.s) + '</div>' : '') +
+    (c.w ? '<p class="muted" style="margin:4px 0 0;font-size:12px">' + esc(c.w) + '</p>' : '') +
+    '<ul>' + c.tips.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>'
+  ).join('');
+  const pitfalls = (en ? C.pitfalls_en : C.pitfalls_uk).map(x =>
+    '<li class="hint-warn">' + esc(x) + '</li>'
+  ).join('');
+  const boost = (en ? C.boost_en : C.boost_uk).map(x =>
+    '<li class="hint-ok">' + esc(x) + '</li>'
+  ).join('');
+  const evidence = (en ? C.evidence_en : C.evidence_uk).map(x =>
+    '<li>' + esc(x) + '</li>'
+  ).join('');
+
+  return '<p>' + intro + '</p>' +
+    (C.weights_note_en ? '<p class="muted"><b>' + (en ? 'Weighting note: ' : 'Вага критеріїв: ') + '</b>' +
+      esc(en ? C.weights_note_en : C.weights_note_uk) + '</p>' : '') +
+    '<div class="criteria-grid">' + cards + '</div>' +
+    '<div class="example-block"><h5>' + (en ? 'What strengthens the score' : 'Що підсилює оцінку') + '</h5><ul>' + boost + '</ul></div>' +
+    '<div class="example-block"><h5>' + (en ? 'Frequent weaknesses / rejection risks' : 'Типові слабкі місця / ризики відхилення') + '</h5><ul>' + pitfalls + '</ul></div>' +
+    '<div class="example-block"><h5>' + (en ? 'Evidence pack to attach / prepare' : 'Пакет доказів, який варто підготувати') + '</h5><ul>' + evidence + '</ul></div>';
+}
+
+const CRITERIA_BANK = {
+  cef_transport: {
+    intro_en: 'CEF Transport (CINEA) uses award criteria typically grouped as <b>Relevance</b>, <b>Maturity</b>, <b>Impact</b> and <b>Quality</b>. Exact labels and weights are set in the specific call document. Independent experts score the proposal; incomplete annexes can make it inadmissible before scoring.',
+    intro_uk: 'CEF Transport (CINEA) оцінює заявки за критеріями на кшталт <b>Relevance</b>, <b>Maturity</b>, <b>Impact</b> і <b>Quality</b>. Точні назви та ваги — у call document конкретної теми. Незалежні експерти виставляють бали; неповні додатки можуть зробити заявку inadmissible ще до оцінювання.',
+    weights_note_en: 'Check the call document: weights are not always equal. Maturity is frequently decisive for works.',
+    weights_note_uk: 'Перевірте call document: ваги не завжди рівні. Для робіт часто вирішальною є Maturity.',
+    cards_en: [
+      { t: 'Relevance', s: 'Policy & topic fit', w: 'Does the action clearly serve the selected CEF topic and TEN-T policy?',
+        tips: ['Select the correct topic (ports / IWW / multimodal / smart systems)', 'Locate the action on Core, extended core or Comprehensive TEN-T', 'Name the European Transport Corridor(s)', 'Show cross-border or Solidarity Lanes logic where applicable', 'Avoid generic modernisation without network function'] },
+      { t: 'Maturity', s: 'Ready to implement', w: 'Can the action start and finish within the proposed timeline?',
+        tips: ['Design stage and remaining studies quantified', 'Permits, land, environmental procedures status', 'Realistic Gantt (works often max 4–5 years)', 'Procurement packaging defined', 'Member State / associated country agreement available'] },
+      { t: 'Impact', s: 'EU added value', w: 'What changes on the network after the action?',
+        tips: ['Quantify capacity, safety, reliability, modal shift', 'Decarbonisation and climate resilience co-benefits', 'Interoperability (RIS, VTMIS, EMSWe, eFTI…)', 'Consistent CBA / economic appraisal per CINEA guidance'] },
+      { t: 'Quality', s: 'Implementation soundness', w: 'Is the work plan credible and cost-effective?',
+        tips: ['Clear work packages and responsibilities', 'Risk register with mitigation and residual risk', 'Unit costs and cost-effectiveness transparent', 'All mandatory annexes complete and consistent with Part A'] }
+    ],
+    cards_uk: [
+      { t: 'Relevance', s: 'Відповідність політиці та темі', w: 'Чи чітко дія служить обраній темі CEF і політиці TEN-T?',
+        tips: ['Правильна тема (порти / ВВП / мультимодаль / smart systems)', 'Локація на Core, extended core або Comprehensive TEN-T', 'Назва європейського транспортного коридору(ів)', 'Транскордонна логіка / Solidarity Lanes за наявності', 'Без загальної «модернізації» без мережевої функції'] },
+      { t: 'Maturity', s: 'Готовність до реалізації', w: 'Чи можна стартувати і завершити в запропоновані строки?',
+        tips: ['Стадія проєктування і залишок досліджень', 'Дозволи, земля, екологічні процедури', 'Реалістичний Gantt (роботи часто до 4–5 років)', 'Пакети закупівель визначені', 'Згода держави-члена / асоційованої країни'] },
+      { t: 'Impact', s: 'Додана вартість ЄС', w: 'Що зміниться в мережі після дії?',
+        tips: ['Кількісно: спроможність, безпека, надійність, modal shift', 'Декарбонізація та кліматична стійкість', 'Інтероперабельність (RIS, VTMIS, EMSWe, eFTI…)', 'Узгоджений CBA / economic appraisal за рекомендаціями CINEA'] },
+      { t: 'Quality', s: 'Якість реалізації', w: 'Чи правдоподібний план і економічно ефективний?',
+        tips: ['Чіткі робочі пакети та відповідальність', 'Реєстр ризиків із пом’якшенням', 'Прозорі unit costs', 'Усі обов’язкові додатки повні й узгоджені з Part A'] }
+    ],
+    boost_en: ['Twinned proposals only when justified under different topics', 'GIS location encoded correctly', 'Strong national endorsement letter', 'Clear baseline vs target indicators'],
+    boost_uk: ['Twinned proposals лише коли виправдано різними темами', 'Коректне GIS-кодування локації', 'Сильний національний лист підтримки', 'Чіткі baseline vs target індикатори'],
+    pitfalls_en: ['Wrong topic selected', 'Missing ECF / CBA / Gantt / budget per WP', 'Part A budget ≠ detailed Excel', 'Timeline ignores permit lead times', 'No associated country / MS agreement'],
+    pitfalls_uk: ['Обрана не та тема конкурсу', 'Немає ECF / CBA / Gantt / бюджету по РП', 'Бюджет Part A ≠ детальний Excel', 'Графік ігнорує строки дозволів', 'Немає згоди держави-члена / асоційованої країни'],
+    evidence_en: ['TEN-T map extract / corridor statement', 'Design status memo', 'Permit register', 'Draft procurement plan', 'CBA tables', 'Letters of support'],
+    evidence_uk: ['Витяг з карти TEN-T / опис коридору', 'Довідка про стадію проєктування', 'Реєстр дозволів', 'Чернетка плану закупівель', 'Таблиці CBA', 'Листи підтримки']
+  },
+
+  horizon_zewt_ports: {
+    intro_en: 'Horizon Europe Innovation Actions are scored on <b>Excellence</b>, <b>Impact</b> and <b>Quality & efficiency of implementation</b> (standard HE template). ZEWT / Ports of the Future topics emphasise real port demonstrations, measurable emission/energy outcomes and replication.',
+    intro_uk: 'Innovation Actions Horizon Europe оцінюються за <b>Excellence</b>, <b>Impact</b> і <b>Quality & efficiency of implementation</b>. Теми ZEWT / Ports of the Future наголошують на реальних демонстраціях у портах, вимірюваних результатах щодо викидів/енергії та масштабуванні.',
+    weights_note_en: 'Default HE weighting is often equal across the three criteria unless the work programme states otherwise.',
+    weights_note_uk: 'За замовчуванням три критерії HE часто мають рівну вагу, якщо робоча програма не вказує інше.',
+    cards_en: [
+      { t: 'Excellence', s: 'Ambition & soundness', tips: ['Beyond state-of-the-art for port energy, digitalisation, operations', 'Credible TRL pathway (typically demonstration range for IA)', 'KPI framework and measurement methodology', 'Gender dimension / open science where required', 'Alignment with ZEWT roadmap and call expected outcomes'] },
+      { t: 'Impact', s: 'Outcomes & scale-up', tips: ['Outcomes vs outputs clearly distinguished', 'Emission, energy, operational reliability metrics', 'Replication to other TEN-T ports', 'Exploitation, standardisation, policy feedback', 'Contribution to EU Port Strategy / Green Deal'] },
+      { t: 'Implementation', s: 'Consortium & delivery', tips: ['Port end-users in the core consortium', 'Geographic spread of demo sites as required by topic', 'Balanced effort and budget', 'Critical risks: security, regulation, seasonality', 'Testable deliverables and milestones'] }
+    ],
+    cards_uk: [
+      { t: 'Excellence', s: 'Амбіція та обґрунтованість', tips: ['Понад state-of-the-art для енергії, цифри, операцій порту', 'Реалістичний шлях TRL (для IA — демонстраційний діапазон)', 'KPI та методологія вимірювання', 'Gender / open science за вимогами', 'Відповідність дорожній карті ZEWT і expected outcomes'] },
+      { t: 'Impact', s: 'Результати та масштабування', tips: ['Чітке розмежування outcomes і outputs', 'Метрики викидів, енергії, надійності', 'Масштабування на інші порти TEN-T', 'Exploitation, стандартизація, зворотний зв’язок у політику', 'Внесок у EU Port Strategy / Green Deal'] },
+      { t: 'Implementation', s: 'Консорціум і виконання', tips: ['End-user порти в ядрі консорціуму', 'Географія демо-майданчиків за вимогами теми', 'Збалансовані зусилля і бюджет', 'Ризики: безпека, регулювання, сезонність', 'Перевірювані deliverables і віхи'] }
+    ],
+    boost_en: ['At least one inland + several maritime ports if required', 'SME with clear technical role', 'Data management plan quality', 'Letters of commitment from port authorities'],
+    boost_uk: ['За потреби — річковий + кілька морських портів', 'МСП із чіткою технічною роллю', 'Якісний data management plan', 'Листи зобов’язань від адміністрацій портів'],
+    pitfalls_en: ['Research-only proposal without operational demo', 'No path to exploitation after project end', 'Inflated TRL claims', 'Partners without budget or tasks', 'Weak link to call expected outcomes wording'],
+    pitfalls_uk: ['Лише дослідження без операційного демо', 'Немає шляху exploitation після проєкту', 'Завищений TRL', 'Партнери без бюджету або завдань', 'Слабкий зв’язок із expected outcomes теми'],
+    evidence_en: ['Port baseline energy/emissions data', 'Demo site access agreements', 'Preliminary architecture diagrams', 'Risk matrix', 'Dissemination & exploitation plan outline'],
+    evidence_uk: ['Базові дані порту щодо енергії/викидів', 'Угоди про доступ до демо-майданчиків', 'Попередні схеми архітектури', 'Матриця ризиків', 'Контур плану dissemination & exploitation']
+  },
+
+  horizon_autonomous: {
+    intro_en: 'Scored under standard Horizon Europe criteria. Evaluators focus on credible demonstration of remote/autonomous operation (degrees 3–4), safety/cyber, human factors and integration with port calls and IWW rules.',
+    intro_uk: 'Оцінюється за стандартними критеріями Horizon Europe. Експерти дивляться на достовірну демонстрацію дистанційної/автономної експлуатації (ступені 3–4), безпеку/кібер, людський фактор і інтеграцію з портовими операціями та правилами ВВП.',
+    weights_note_en: 'Safety, cyber-resilience and regulatory alignment often decide Excellence and Impact scores.',
+    weights_note_uk: 'Безпека, кіберстійкість і відповідність регулюванню часто вирішують бали Excellence та Impact.',
+    cards_en: [
+      { t: 'Excellence', s: 'Technical ambition', tips: ['Clear automation degree targets (3 and/or 4)', 'Full voyage scope incl. berthing/port calls where required', 'Cybersecurity and data integrity design', 'Link to MASS regulatory developments', 'Validation methodology and KPIs'] },
+      { t: 'Impact', s: 'Market & societal', tips: ['Operator confidence and upskilling path', 'Net carbon impact assessment', 'Standardisation and certification contribution', 'Transferability to short-sea and IWW contexts'] },
+      { t: 'Implementation', s: 'Delivery capacity', tips: ['Ship operator + tech + research triangle', 'Trial areas and permissions planned', 'Insurance / liability approach outlined', 'Realistic sea/river trial schedule'] }
+    ],
+    cards_uk: [
+      { t: 'Excellence', s: 'Технічна амбіція', tips: ['Чіткі цільові ступені автоматизації (3 та/або 4)', 'Повний рейс включно зі швартуванням/портом, якщо вимагається', 'Кібербезпека та цілісність даних', 'Зв’язок із регулюванням MASS', 'Методологія валідації та KPI'] },
+      { t: 'Impact', s: 'Ринок і суспільство', tips: ['Довіра операторів і шлях upskilling', 'Оцінка чистого кліматичного впливу', 'Внесок у стандартизацію та сертифікацію', 'Переносимість на short-sea і ВВП'] },
+      { t: 'Implementation', s: 'Спроможність виконання', tips: ['Трикутник: судновий оператор + tech + research', 'Райони випробувань і дозволи', 'Підхід до страхування / відповідальності', 'Реалістичний графік морських/річкових випробувань'] }
+    ],
+    boost_en: ['Classification society engagement', 'Cyber risk third-party review', 'End-user training curriculum draft'],
+    boost_uk: ['Залучення класифікаційного товариства', 'Незалежний огляд кіберризиків', 'Чернетка навчальної програми для операторів'],
+    pitfalls_en: ['Desktop study only', 'Ignoring cyber and unlawful data transfer risks', 'No human-factors plan', 'Trial permissions underestimated'],
+    pitfalls_uk: ['Лише «паперове» дослідження', 'Ігнорування кіберризиків і неправомірної передачі даних', 'Немає плану human factors', 'Недооцінені дозволи на випробування'],
+    evidence_en: ['Concept of operations (ConOps)', 'Cyber threat model outline', 'Trial area map', 'Partner LOIs from operators'],
+    evidence_uk: ['Concept of operations (ConOps)', 'Контур моделі кіберзагроз', 'Карта району випробувань', 'LOI від операторів']
+  },
+
+  horizon_marlen: {
+    intro_en: 'MarLEN / ZEWT-type R&I actions value industry participation, transnational cooperation and a clear position on the path from concept to demonstration of zero-emission waterborne solutions.',
+    intro_uk: 'Дії типу MarLEN / ZEWT цінують участь індустрії, транснаціональну співпрацю та чітке місце на шляху від концепції до демонстрації zero-emission рішень для водного транспорту.',
+    weights_note_en: 'National funding rules may co-apply in co-funded calls — check both HE and national annexes.',
+    weights_note_uk: 'У співфінансованих конкурсах можуть діяти національні правила — перевірте і HE, і національні annexes.',
+    cards_en: [
+      { t: 'Excellence', s: 'R&I content', tips: ['Fit to MPA stage (concept / experimental / demo)', 'Fuels, electrification, efficiency, design/retrofit, port energy, digital', 'Synergy with CEF / Innovation Fund / LIFE where relevant'] },
+      { t: 'Impact', s: 'Decarbonisation pathway', tips: ['Quantified emission reduction potential', 'Industry uptake route', 'Contribution to ZEWT targets before 2030'] },
+      { t: 'Implementation', s: 'Partnership quality', tips: ['Min. cross-border partners as required', 'Mandatory industry partner where stated', 'SME involvement encouraged', 'Clear workshare and IP approach'] }
+    ],
+    cards_uk: [
+      { t: 'Excellence', s: 'Зміст R&I', tips: ['Відповідність стадії MPA (концепція / експеримент / демо)', 'Палива, електрифікація, ефективність, дизайн/ретрофіт, енергія порту, цифра', 'Синергія з CEF / Innovation Fund / LIFE'] },
+      { t: 'Impact', s: 'Шлях декарбонізації', tips: ['Кількісний потенціал зниження викидів', 'Шлях впровадження індустрією', 'Внесок у цілі ZEWT до 2030'] },
+      { t: 'Implementation', s: 'Якість партнерства', tips: ['Мін. транскордонні партнери за вимогами', 'Індустріальний партнер, якщо обов’язковий', 'Залучення МСП', 'Чіткий workshare і IP'] }
+    ],
+    boost_en: ['End-user commitment to trial', 'Open data / open pilot results policy'],
+    boost_uk: ['Зобов’язання end-user щодо випробувань', 'Політика відкритих даних / результатів пілоту'],
+    pitfalls_en: ['National-only consortium where multi-country required', 'No industry partner', 'Vague TRL claims'],
+    pitfalls_uk: ['Лише національний консорціум, коли потрібні кілька країн', 'Без індустріального партнера', 'Розмитий TRL'],
+    evidence_en: ['Technology state-of-the-art note', 'Industry letters', 'Preliminary test plan'],
+    evidence_uk: ['Довідка state-of-the-art', 'Листи індустрії', 'Попередній план випробувань']
+  },
+
+  ukraine_facility: {
+    intro_en: 'Ukraine Facility investment/reform packages are assessed on reform relevance, implementation capacity, cost realism, safeguards and measurable results — not on CEF-style TEN-T scoring, but readiness and fiduciary quality matter strongly.',
+    intro_uk: 'Пакети Ukraine Facility оцінюють за релевантністю реформ/інвестицій, спроможністю реалізації, реалістичністю вартості, safeguards і вимірюваними результатами. Це не CEF-скоринг TEN-T, але готовність і фідуціарна якість критичні.',
+    weights_note_en: 'Follow the specific Facility pillar / operational instructions applicable to transport investments.',
+    weights_note_uk: 'Дотримуйтесь інструкцій відповідного напряму Facility для транспортних інвестицій.',
+    cards_en: [
+      { t: 'Strategic fit', s: 'Reform / recovery link', tips: ['Link to national recovery and transport priorities', 'Contribution to EU integration of logistics', 'Prioritisation logic vs full needs list'] },
+      { t: 'Implementation capacity', s: 'Delivery', tips: ['Clear implementing entities', 'Procurement and PFM capacity', 'Timeline under wartime/recovery constraints'] },
+      { t: 'Fiduciary & E&S', s: 'Safeguards', tips: ['Transparent procurement route', 'E&S screening and mitigation', 'Anti-corruption / audit trail'] },
+      { t: 'Results', s: 'Measurable change', tips: ['Indicators with baseline and target', 'Monitoring responsibility', 'Sustainability after funding'] }
+    ],
+    cards_uk: [
+      { t: 'Стратегічна відповідність', s: 'Зв’язок із реформами / відновленням', tips: ['Прив’язка до пріоритетів відновлення та транспорту', 'Внесок у євроінтеграцію логістики', 'Пріоритезація проти повного списку потреб'] },
+      { t: 'Спроможність реалізації', s: 'Виконання', tips: ['Чіткі виконавці', 'Спроможність закупівель і PFM', 'Графік з урахуванням воєнних/відновлювальних обмежень'] },
+      { t: 'Фідуціарні та E&S', s: 'Захисні заходи', tips: ['Прозорий маршрут закупівель', 'E&S скринінг і пом’якшення', 'Антикорупційний / аудиторський слід'] },
+      { t: 'Результати', s: 'Вимірювані зміни', tips: ['Індикатори baseline/target', 'Відповідальність за моніторинг', 'Сталість після фінансування'] }
+    ],
+    boost_en: ['Strong prioritisation memo', 'Co-financing or parallel IFI interest', 'Digital monitoring of deliverables'],
+    boost_uk: ['Сильна довідка про пріоритезацію', 'Співфінансування або інтерес МФО', 'Цифровий моніторинг поставок'],
+    pitfalls_en: ['Unprioritised shopping list', 'No implementing agency named', 'Costs without methodology'],
+    pitfalls_uk: ['Непріоритезований «список покупок»', 'Не названо агенцію-виконавця', 'Вартість без методології'],
+    evidence_en: ['Needs register extract', 'Agency mandate', 'Rough cost methodology', 'Risks & safeguards note'],
+    evidence_uk: ['Витяг реєстру потреб', 'Мандат агенції', 'Методологія оцінки вартості', 'Нотатка про ризики та safeguards']
+  },
+
+  imo_itcp: {
+    intro_en: 'IMO ITCP-style requests are judged on capacity-gap clarity, link to IMO instruments, beneficiary ownership, realistic inputs/outputs and sustainability of results after assistance ends.',
+    intro_uk: 'Запити в логіці IMO ITCP оцінюють за чіткістю розриву спроможностей, зв’язком з інструментами ІМО, ownership бенефіціара, реалістичністю inputs/outputs і сталістю результатів після допомоги.',
+    weights_note_en: 'ITCP is technical cooperation, not an infrastructure works grant — emphasise capacity and compliance outcomes.',
+    weights_note_uk: 'ITCP — технічна співпраця, не грант на будівельні роботи: акцент на спроможності та відповідності нормам.',
+    cards_en: [
+      { t: 'Relevance to IMO', s: 'Instruments & goals', tips: ['Cite SOLAS, STCW, SAR, AtoN/IALA, ISM as applicable', 'Link to Member State obligations', 'Avoid pure equipment lists without capacity narrative'] },
+      { t: 'Capacity gap', s: 'Evidence', tips: ['Baseline skills, procedures, equipment', 'Who is affected (flag/port/coastal functions)', 'Why national resources cannot close the gap alone'] },
+      { t: 'Design of assistance', s: 'Outputs', tips: ['Training, procedures, advisory, specs support', 'Measurable outputs and timelines', 'Gender-balanced participation where relevant'] },
+      { t: 'Sustainability', s: 'After ITCP', tips: ['National budget for O&M', 'Institutional embedding', 'Knowledge retention plan'] }
+    ],
+    cards_uk: [
+      { t: 'Релевантність ІМО', s: 'Інструменти та цілі', tips: ['Посилання на SOLAS, STCW, SAR, AtoN/IALA, ISM', 'Зв’язок із зобов’язаннями держави', 'Уникайте списку обладнання без наративу спроможності'] },
+      { t: 'Розрив спроможностей', s: 'Докази', tips: ['Базовий рівень навичок, процедур, обладнання', 'Кого стосується (прапор/порт/узбережжя)', 'Чому національних ресурсів недостатньо'] },
+      { t: 'Дизайн допомоги', s: 'Результати', tips: ['Навчання, процедури, консультації, специфікації', 'Вимірювані outputs і строки', 'Гендерний баланс участі за потреби'] },
+      { t: 'Сталість', s: 'Після ITCP', tips: ['Національний бюджет на утримання', 'Інституційне закріплення', 'План збереження знань'] }
+    ],
+    boost_en: ['National focal point endorsement', 'Sequence with other donor projects'],
+    boost_uk: ['Підтримка національного focal point', 'Узгодження з іншими донорськими проєктами'],
+    pitfalls_en: ['Equipment-only request', 'No beneficiary institution named', 'No post-training deployment plan'],
+    pitfalls_uk: ['Запит лише на обладнання', 'Не названо установу-бенефіціара', 'Немає плану застосування після навчання'],
+    evidence_en: ['Gap assessment note', 'List of target trainees/units', 'Related IMO audit/recommendation extracts'],
+    evidence_uk: ['Оцінка розриву', 'Перелік цільових підрозділів/слухачів', 'Витяги з пов’язаних рекомендацій ІМО']
+  },
+
+  ebrd_eib: {
+    intro_en: 'EBRD/EIB concepts are screened on bankability, sponsor quality, technical soundness, economic rationale, E&S risk and procurement integrity. This is not a pure grant scorecard.',
+    intro_uk: 'Концепти EBRD/EIB відбирають за bankability, якістю спонсора, технічною обґрунтованістю, економікою, E&S ризиком і цілісністю закупівель. Це не чисто грантова шкала.',
+    weights_note_en: 'High E&S category or weak procurement can stop a project despite strong sector need.',
+    weights_note_uk: 'Висока категорія E&S або слабкі закупівлі можуть зупинити проєкт попри сильну секторну потребу.',
+    cards_en: [
+      { t: 'Sponsor & structure', s: 'Who delivers', tips: ['Creditworthy or sovereign-supported sponsor', 'Clear ownership of assets and revenues', 'Co-financing sources identified'] },
+      { t: 'Technical & economic', s: 'Sound investment', tips: ['Scope matched to demand forecasts', 'CAPEX breakdown and contingencies', 'O&M costs and tariffs/affordability if relevant'] },
+      { t: 'E&S', s: 'Risk category', tips: ['Preliminary screening (port/waterway sensitivities)', 'Land acquisition / livelihoods issues flagged', 'E&S action plan pathway'] },
+      { t: 'Procurement & integrity', s: 'Rules', tips: ['Bank procurement policy route', 'Packaging strategy', 'Fraud/corruption controls'] }
+    ],
+    cards_uk: [
+      { t: 'Спонсор і структура', s: 'Хто реалізує', tips: ['Кредитоспроможний або суверенно підтриманий спонсор', 'Чітке володіння активами та доходами', 'Джерела співфінансування'] },
+      { t: 'Техніка та економіка', s: 'Обґрунтованість', tips: ['Обсяг відповідає прогнозу попиту', 'Структура CAPEX і резерви', 'O&M і тарифи/доступність за потреби'] },
+      { t: 'E&S', s: 'Категорія ризику', tips: ['Попередній скринінг (чутливість порту/шляху)', 'Земля / засоби до існування', 'Шлях E&S action plan'] },
+      { t: 'Закупівлі та integrity', s: 'Правила', tips: ['Маршрут за політикою банку', 'Пакетування', 'Контроль шахрайства/корупції'] }
+    ],
+    boost_en: ['Independent demand note', 'Early E&S consultant ToR', 'Comparable unit costs from recent tenders'],
+    boost_uk: ['Незалежна записка про попит', 'ToR для раннього E&S консультанта', 'Порівнянні unit costs з недавніх тендерів'],
+    pitfalls_en: ['No sponsor identified', 'CAPEX as single lump sum', 'Ignored contaminated land / dredging issues'],
+    pitfalls_uk: ['Не визначено спонсора', 'CAPEX одним рядком', 'Ігнорування забруднених ділянок / днопоглиблення'],
+    evidence_en: ['Concept note', 'Site photos/maps', 'Preliminary CAPEX table', 'E&S screening checklist'],
+    evidence_uk: ['Concept note', 'Фото/карти майданчика', 'Попередня таблиця CAPEX', 'Чекліст E&S скринінгу']
+  },
+
+  world_bank_ipf: {
+    intro_en: 'World Bank IPF quality is judged through the project development objectives (PDO), results framework, technical design, fiduciary systems, E&S framework and risk rating — preparation quality matters as much as sector need.',
+    intro_uk: 'Якість IPF Світового банку оцінюють через PDO, results framework, технічний дизайн, фідуціарні системи, E&S рамки та рейтинг ризику — якість підготовки важить не менше за секторну потребу.',
+    weights_note_en: 'Risks (including fragility/conflict) shape appraisal depth and conditions.',
+    weights_note_uk: 'Ризики (включно з крихкістю/конфліктом) визначають глибину оцінки та умови.',
+    cards_en: [
+      { t: 'PDO & results', s: 'Theory of change', tips: ['Clear PDO statement', 'PDO-level indicators with baselines', 'Intermediate results linked to components'] },
+      { t: 'Technical design', s: 'Components', tips: ['Component logic and costing', 'Implementation arrangements', 'Technical standards and alternatives analysis'] },
+      { t: 'Fiduciary', s: 'FM & procurement', tips: ['FM capacity assessment path', 'Procurement plan structure', 'Audit arrangements'] },
+      { t: 'E&S framework', s: 'Standards', tips: ['ESF relevant standards identified', 'Stakeholder engagement outline', 'SEA/SH and labour risks where applicable'] }
+    ],
+    cards_uk: [
+      { t: 'PDO і результати', s: 'Теорія змін', tips: ['Чітке формулювання PDO', 'Індикатори PDO з baseline', 'Проміжні результати прив’язані до компонентів'] },
+      { t: 'Технічний дизайн', s: 'Компоненти', tips: ['Логіка та кошторис компонентів', 'Організація реалізації', 'Стандарти та аналіз альтернатив'] },
+      { t: 'Фідуціарне', s: 'FM і закупівлі', tips: ['Оцінка FM-спроможності', 'Структура плану закупівель', 'Аудит'] },
+      { t: 'E&S рамки', s: 'Стандарти', tips: ['Релевантні стандарти ESF', 'Контур залучення зацікавлених сторін', 'Ризики SEA/SH і праці за потреби'] }
+    ],
+    boost_en: ['Strong results chain', 'Prior project lessons incorporated', 'Realistic disbursement schedule'],
+    boost_uk: ['Сильний results chain', 'Ураховані уроки попередніх проєктів', 'Реалістичний графік вибірки коштів'],
+    pitfalls_en: ['PDO too broad / unmeasurable', 'Components as unstructured list', 'No risk rating discussion'],
+    pitfalls_uk: ['PDO занадто широкий / невимірюваний', 'Компоненти як неструктурований список', 'Немає обговорення risk rating'],
+    evidence_en: ['Draft results framework table', 'Component cost table', 'Stakeholder list', 'Risk matrix'],
+    evidence_uk: ['Чернетка results framework', 'Таблиця вартості компонентів', 'Список стейкхолдерів', 'Матриця ризиків']
+  },
+
+  undp_rbm: {
+    intro_en: 'UNDP RBM contributions are assessed on clear outcome/output logic, indicators (baseline–target–actual), assumptions/risks and learning — not on infrastructure CBA.',
+    intro_uk: 'Внески в RBM UNDP оцінюють за логікою outcome/output, індикаторами (baseline–target–actual), припущеннями/ризиками та навчанням — не за інфраструктурним CBA.',
+    weights_note_en: 'Quality of indicators and data sources often matters more than budget size.',
+    weights_note_uk: 'Якість індикаторів і джерел даних часто важливіша за розмір бюджету.',
+    cards_en: [
+      { t: 'Results logic', s: 'Outcome → outputs', tips: ['One clear outcome statement', 'Outputs necessary and sufficient', 'No confusion between activities and results'] },
+      { t: 'Indicators', s: 'SMART', tips: ['Baseline and target for each indicator', 'Data source and frequency', 'Responsibility for collection'] },
+      { t: 'Risks & assumptions', s: 'External factors', tips: ['Key assumptions stated', 'Risk mitigation and residual risk', 'Conflict/security sensitivity'] },
+      { t: 'Learning', s: 'Adaptive management', tips: ['Review points', 'Knowledge products', 'Gender and inclusion markers'] }
+    ],
+    cards_uk: [
+      { t: 'Логіка результатів', s: 'Outcome → outputs', tips: ['Одне чітке outcome', 'Outputs необхідні й достатні', 'Не плутати заходи з результатами'] },
+      { t: 'Індикатори', s: 'SMART', tips: ['Baseline і target для кожного', 'Джерело даних і частота', 'Відповідальний за збір'] },
+      { t: 'Ризики та припущення', s: 'Зовнішні фактори', tips: ['Ключові припущення', 'Пом’якшення та залишковий ризик', 'Чутливість до безпеки/конфлікту'] },
+      { t: 'Навчання', s: 'Адаптивне управління', tips: ['Точки перегляду', 'Knowledge products', 'Маркери гендеру та інклюзії'] }
+    ],
+    boost_en: ['Aligned with UNDP CPD / country programme indicators', 'Disaggregated data plan'],
+    boost_uk: ['Узгодження з індикаторами CPD / country programme', 'План дезагрегованих даних'],
+    pitfalls_en: ['Indicators without baseline', 'Activity list presented as outcomes', 'No data collection method'],
+    pitfalls_uk: ['Індикатори без baseline', 'Список заходів замість outcomes', 'Немає методу збору даних'],
+    evidence_en: ['Results framework table', 'Data collection plan', 'Risk log'],
+    evidence_uk: ['Таблиця results framework', 'План збору даних', 'Журнал ризиків']
+  },
+
+  gcf_ports: {
+    intro_en: 'GCF concepts are assessed on climate rationale, paradigm shift potential, sustainable development, country ownership, efficiency/effectiveness and risks. Ports must show climate (not only development) additionality.',
+    intro_uk: 'Концепти GCF оцінюють за кліматичним обґрунтуванням, потенціалом paradigm shift, сталим розвитком, ownership країни, ефективністю та ризиками. Порти мають показати кліматичну (не лише розвиткову) додатковість.',
+    weights_note_en: 'Without a robust climate problem statement, adaptation/mitigation claims score poorly.',
+    weights_note_uk: 'Без сильного формулювання кліматичної проблеми адаптаційні/мітигаційні твердження отримують низькі бали.',
+    cards_en: [
+      { t: 'Climate rationale', s: 'Problem & response', tips: ['Hazard and exposure for port/IWW assets', 'Observed/projected climate signals', 'Why the proposed response is climate-additional'] },
+      { t: 'Paradigm shift', s: 'Systemic change', tips: ['Beyond one-off equipment replacement', 'Policy, standards or market shift', 'Replication and knowledge'] },
+      { t: 'Country ownership', s: 'Alignment', tips: ['NDC / NAP / national adaptation links', 'Institutional anchor', 'Stakeholder engagement'] },
+      { t: 'Efficiency & risks', s: 'Delivery', tips: ['Cost-effectiveness narrative', 'Co-financing', 'Implementation and E&S risks'] }
+    ],
+    cards_uk: [
+      { t: 'Кліматичне обґрунтування', s: 'Проблема і відповідь', tips: ['Загроза та експозиція активів порту/ВВП', 'Спостережувані/прогнозовані кліматичні сигнали', 'Чому відповідь є кліматично додатковою'] },
+      { t: 'Paradigm shift', s: 'Системна зміна', tips: ['Не лише разова заміна обладнання', 'Зсув політики, стандартів або ринку', 'Масштабування та знання'] },
+      { t: 'Ownership країни', s: 'Узгодженість', tips: ['Зв’язок з NDC / NAP / адаптаційними планами', 'Інституційний якір', 'Залучення стейкхолдерів'] },
+      { t: 'Ефективність і ризики', s: 'Реалізація', tips: ['Економічна ефективність', 'Співфінансування', 'Ризики реалізації та E&S'] }
+    ],
+    boost_en: ['Climate data citations', 'Adaptation pathways diagram', 'Private co-finance interest'],
+    boost_uk: ['Посилання на кліматичні дані', 'Схема adaptation pathways', 'Інтерес приватного співфінансування'],
+    pitfalls_en: ['Development project labelled as climate', 'No hazard analysis', 'Missing paradigm shift story'],
+    pitfalls_uk: ['Проєкт розвитку під виглядом кліматичного', 'Немає аналізу загроз', 'Відсутня історія paradigm shift'],
+    evidence_en: ['Climate risk brief', 'Asset exposure list', 'Theory of change', 'Indicative financing structure'],
+    evidence_uk: ['Кліматичний бриф ризику', 'Список експонованих активів', 'Theory of change', 'Орієнтовна структура фінансування']
+  },
+
+  needs_register_en: {
+    intro_en: 'A needs register is not formally “scored” like a grant, but donors judge it on credibility, prioritisation, cost methodology, bilingual clarity and readiness for appraisal.',
+    intro_uk: 'Реєстр потреб формально не «балять» як грант, але донори оцінюють його за достовірністю, пріоритезацією, методологією вартості, двомовністю та готовністю до appraisal.',
+    weights_note_en: 'Treat quality dimensions as equally important for decision-makers.',
+    weights_note_uk: 'Для прийняття рішень усі виміри якості практично рівноважливі.',
+    cards_en: [
+      { t: 'Credibility', s: 'Data quality', tips: ['Named beneficiary enterprises', 'Specs sufficient for technical dialogue', 'Consistent units and totals'] },
+      { t: 'Prioritisation', s: 'Decision support', tips: ['Urgency and criticality flags', 'Sector packaging (port / fleet / safety)', 'Link to corridors and services'] },
+      { t: 'Cost methodology', s: 'Transparency', tips: ['Price basis and date', 'FX assumptions', 'Contingency policy stated'] },
+      { t: 'Usability', s: 'Donor-ready', tips: ['EN summary quality', 'Exportable structure', 'Traceability of updates'] }
+    ],
+    cards_uk: [
+      { t: 'Достовірність', s: 'Якість даних', tips: ['Названі підприємства-бенефіціари', 'Специфікації достатні для техдіалогу', 'Узгоджені одиниці та підсумки'] },
+      { t: 'Пріоритезація', s: 'Підтримка рішень', tips: ['Ознаки терміновості та критичності', 'Пакети за сегментами (порт / флот / безпека)', 'Зв’язок із коридорами та сервісами'] },
+      { t: 'Методологія вартості', s: 'Прозорість', tips: ['База цін і дата', 'Валютні припущення', 'Політика резервів'] },
+      { t: 'Зручність', s: 'Готовність для донора', tips: ['Якість EN-резюме', 'Експортована структура', 'Простежуваність оновлень'] }
+    ],
+    boost_en: ['Versioning and changelog', 'Validation status per line', 'Photo/datasheet links where available'],
+    boost_uk: ['Версійність і журнал змін', 'Статус валідації по рядках', 'Посилання на фото/datasheet'],
+    pitfalls_en: ['Duplicates and inconsistent totals', 'Empty EN fields for international packages', 'No owner of the register'],
+    pitfalls_uk: ['Дублі та неузгоджені підсумки', 'Порожні EN-поля для міжнародних пакетів', 'Немає власника реєстру'],
+    evidence_en: ['Register export', 'Methodology note', 'Validation checklist'],
+    evidence_uk: ['Експорт реєстру', 'Методологічна записка', 'Чекліст валідації']
+  },
+
+  _generic: {
+    intro_en: 'Generic donor quality signals: problem–solution fit, cost realism, safeguards, capacity to implement, measurable results.',
+    intro_uk: 'Загальні сигнали якості: відповідність проблема–рішення, реалістичність вартості, safeguards, спроможність реалізації, вимірювані результати.',
+    weights_note_en: 'Adapt to the specific donor scorecard.',
+    weights_note_uk: 'Адаптуйте до scorecard конкретного донора.',
+    cards_en: [
+      { t: 'Fit', s: '', tips: ['Evidence from needs', 'Clear beneficiaries'] },
+      { t: 'Delivery', s: '', tips: ['Implementer named', 'Timeline realistic'] },
+      { t: 'Safeguards', s: '', tips: ['Procurement route', 'E&S screening'] },
+      { t: 'Results', s: '', tips: ['Indicators', 'Monitoring owner'] }
+    ],
+    cards_uk: [
+      { t: 'Відповідність', s: '', tips: ['Докази з потреб', 'Чіткі бенефіціари'] },
+      { t: 'Реалізація', s: '', tips: ['Виконавець названий', 'Реалістичний графік'] },
+      { t: 'Safeguards', s: '', tips: ['Маршрут закупівель', 'E&S скринінг'] },
+      { t: 'Результати', s: '', tips: ['Індикатори', 'Власник моніторингу'] }
+    ],
+    boost_en: ['Independent validation'],
+    boost_uk: ['Незалежна валідація'],
+    pitfalls_en: ['Unsubstantiated costs'],
+    pitfalls_uk: ['Необґрунтовані витрати'],
+    evidence_en: ['Needs extract'],
+    evidence_uk: ['Витяг потреб']
+  }
+};
+
+function buildPartners(id, lang) {
+  const en = lang === 'en';
+  const roles = partnerRolesFor(id, en);
+  const tools = en
+    ? 'Use EU Funding & Tenders <b>Partner Search</b>, national Horizon contact points, port associations (ESPO, ESPO-linked), river commissions, universities with maritime faculties, and technology providers with proven TRL.'
+    : 'Використовуйте <b>Partner Search</b> на порталі Funding & Tenders, національні контактні пункти Horizon, портові асоціації, річкові комісії, університети з морськими факультетами та постачальників технологій із підтвердженим TRL.';
+
+  return '<p>' + tools + '</p><div class="partner-grid">' +
+    roles.map(r => '<div class="partner-card"><div class="ptype">' + esc(r.type) + '</div><h5>' + esc(r.title) + '</h5><p>' + esc(r.why) + '</p>' +
+      (r.where ? '<p><b>' + (en ? 'Where to look: ' : 'Де шукати: ') + '</b>' + esc(r.where) + '</p>' : '') +
+      '</div>').join('') +
+    '</div><div class="example-block"><h5>' + (en ? 'Consortium checklist' : 'Чекліст консорціуму') + '</h5><ul>' +
+    (en
+      ? ['Coordinator with grant management capacity', 'At least one end-user (port / waterway authority / operator)', 'Technical / research partner for Innovation Actions', 'Partners from more than one country where required by the call', 'Letter of intent / MoU before submission', 'Balanced budget — no “empty” partners']
+      : ['Координатор із досвідом управління грантами', 'Щонайменше один end-user (порт / адміністрація шляху / оператор)', 'Технічний / дослідницький партнер для Innovation Actions', 'Партнери з більш ніж однієї країни, якщо вимагає конкурс', 'Letter of intent / MoU до подання', 'Збалансований бюджет — без «пустих» партнерів']
+    ).map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></div>';
+}
+
+function partnerRolesFor(id, en) {
+  const base = [
+    { type: en ? 'Coordinator' : 'Координатор', title: en ? 'Public body / port authority / ministry agency' : 'Орган влади / адміністрація порту / агенція міністерства',
+      why: en ? 'Legal standing, national endorsement, fiduciary capacity.' : 'Правоспроможність, національна підтримка, фідуціарна спроможність.',
+      where: en ? 'National CEF/Horizon contact points; ministry of infrastructure / recovery' : 'Національні NCP CEF/Horizon; міністерство інфраструктури / відновлення' },
+    { type: en ? 'End-user' : 'Кінцевий користувач', title: en ? 'Sea/IWW port operator or harbour master service' : 'Оператор морського/річкового порту або служба капітана порту',
+      why: en ? 'Defines operational requirements and hosts demonstration/works.' : 'Формує операційні вимоги і приймає демонстрацію/роботи.',
+      where: en ? 'National port companies; river port operators' : 'Національні портові компанії; оператори річкових портів' },
+    { type: en ? 'Technology' : 'Технології', title: en ? 'OEM / systems integrator (cranes, AtoN, RIS, energy)' : 'Виробник / інтегратор (крани, AtoN, RIS, енергетика)',
+      why: en ? 'Supplies proven equipment or digital systems; supports specifications.' : 'Постачає обладнання або цифрові системи; підтримує специфікації.',
+      where: en ? 'EU suppliers with references in TEN-T ports' : 'Постачальники ЄС з референсами в портах TEN-T' },
+    { type: en ? 'Research' : 'Дослідження', title: en ? 'University / RTI organisation (maritime, logistics, energy)' : 'Університет / науково-дослідна організація',
+      why: en ? 'Methodology, measurement, TRL evidence for Horizon topics.' : 'Методологія, вимірювання, докази TRL для тем Horizon.',
+      where: en ? 'Partner Search; EASN; national maritime universities' : 'Partner Search; національні морські університети' }
+  ];
+  if (id === 'horizon_zewt_ports' || id === 'horizon_autonomous' || id === 'horizon_marlen') {
+    base.push({
+      type: en ? 'SME' : 'МСП',
+      title: en ? 'Innovative SME (digital twin, sensors, autonomy, fuels)' : 'Інноваційне МСП (digital twin, сенсори, автономія, палива)',
+      why: en ? 'Often required or strongly encouraged in ZEWT-related calls.' : 'Часто обов’язкове або сильно заохочується в конкурсах ZEWT.',
+      where: en ? 'EU Partner Search filters; cluster organisations' : 'Фільтри EU Partner Search; кластери'
+    });
+    base.push({
+      type: en ? 'EU peer port' : 'Порт-партнер ЄС',
+      title: en ? 'TEN-T port for replication / twinning' : 'Порт TEN-T для масштабування / twinning',
+      why: en ? 'Strengthens impact and geographic coverage of demonstrations.' : 'Підсилює impact і географічне покриття демонстрацій.',
+      where: en ? 'ESPO members; North Sea, Baltic, Mediterranean ports' : 'Члени ESPO; порти Північного, Балтійського, Середземного морів'
+    });
+  }
+  if (id === 'cef_transport') {
+    base.push({
+      type: en ? 'Associated country / MS partner' : 'Партнер з держави-члена / асоційованої країни',
+      title: en ? 'Entity established in EU MS or CEF-associated country' : 'Особа, зареєстрована в державі-члені ЄС або асоційованій країні CEF',
+      why: en ? 'Eligibility and cross-border project logic.' : 'Право на участь і транскордонна логіка проєкту.',
+      where: en ? 'Joint projects with PL/RO/SK/HU neighbours; EU port authorities' : 'Спільні проєкти з PL/RO/SK/HU; портові адміністрації ЄС'
+    });
+  }
+  return base;
+}
+
+function renderPartnerHub() {
+  const en = $('lang') && $('lang').value === 'en';
+  const roles = partnerRolesFor('cef_transport', !en ? false : true);
+  // show mixed generic roles
+  const el = $('partnerRoles');
+  if (!el) return;
+  const list = partnerRolesFor('horizon_zewt_ports', $('lang').value === 'en');
+  el.innerHTML = list.map(r =>
+    '<div class="partner-card"><div class="ptype">' + esc(r.type) + '</div><h5>' + esc(r.title) + '</h5><p>' + esc(r.why) + '</p>' +
+    (r.where ? '<p><b>' + ($('lang').value === 'en' ? 'Where: ' : 'Де: ') + '</b>' + esc(r.where) + '</p>' : '') +
+    '</div>'
+  ).join('');
+}
+
+
+function buildFormBody(id, lang, list) {
+  const total = fmt(sumUsd(list));
+  const en = lang === 'en';
+  const field = (label, value) => '<tr><th>' + esc(label) + '</th><td>' + (value || '<span class="muted">— to be completed / заповнити —</span>') + '</td></tr>';
+  const checklist = (items) => '<ul class="doc-check">' + items.map(x => '<li>' + x + '</li>').join('') + '</ul>';
+
+  /* ========== CEF TRANSPORT — detailed ========== */
+  if (id === 'cef_transport') {
+    return `
+<div class="doc-section">
+  <h4>${en ? '0. Programme context (reference)' : '0. Контекст програми (довідково)'}</h4>
+  <p>${en
+    ? 'Connecting Europe Facility (CEF) Transport 2021–2027, managed by CINEA. Ukraine is a CEF-associated country. Topics include inland waterways, maritime and inland ports, multimodal terminals, smart/interoperable applications (e.g. RIS, VTMIS, EMSWe), safe and secure mobility, infrastructure resilience. Legal basis: CEF Regulation (EU) 2021/1153; TEN-T Regulation (EU) 2024/1679.'
+    : 'Connecting Europe Facility (CEF) Transport 2021–2027, адмініструє CINEA. Україна — країна, асоційована до CEF. Теми: внутрішні водні шляхи, морські та річкові порти, мультимодальні термінали, smart/interoperable applications (RIS, VTMIS, EMSWe тощо), безпечна мобільність, стійкість інфраструктури. Правова база: Регламент CEF (ЄС) 2021/1153; Регламент TEN-T (ЄС) 2024/1679.'}</p>
+  <p><b>${en ? 'Official submission:' : 'Офіційне подання:'}</b> EU Funding &amp; Tenders Portal only (no paper/e-mail). National Contact Point agreement required.</p>
+</div>
+
+<div class="doc-section">
+  <h4>${en ? '1. Application Form — Part A (online)' : '1. Application Form — Part A (онлайн)'}</h4>
+  <table>
+    ${field(en ? 'Acronym (max ~20 characters)' : 'Акронім (до ~20 символів)', null)}
+    ${field(en ? 'Title (English, concise, not ALL CAPS, ~200 characters)' : 'Назва (англійською, стисло, без CAPS, ~200 символів)', en ? 'Maritime / IWW capacity and safety package on TEN-T corridors serving Ukraine–EU links' : 'Пакет спроможності та безпеки морського/ВВП транспорту на коридорах TEN-T для зв’язків Україна–ЄС')}
+    ${field(en ? 'Abstract (start with 3–5 sentence summary)' : 'Анотація (почніть з 3–5 речень резюме)', en
+      ? 'The action strengthens port and inland waterway infrastructure and related systems critical for resilient Ukraine–EU logistics. It addresses capacity, safety and interoperability gaps identified in the national needs register. Indicative cost from register: <b>' + total + ' USD</b> (' + list.length + ' line items). Alignment with TEN-T policy and Solidarity Lanes logic to be confirmed against the selected call topic.'
+      : 'Дія підсилює портову та річкову інфраструктуру і суміжні системи, критичні для стійкої логістики Україна–ЄС. Усуває розриви спроможності, безпеки та інтероперабельності, ідентифіковані в національному реєстрі потреб. Орієнтовна вартість за реєстром: <b>' + total + ' USD</b> (' + list.length + ' позицій). Відповідність політиці TEN-T і логіці Solidarity Lanes підтверджується щодо обраної теми конкурсу.')}
+    ${field(en ? 'Call topic (select one)' : 'Тема конкурсу (обрати одну)', en
+      ? 'e.g. CORECOEN / COMPCOEN — IWWs & inland ports; maritime ports; multimodal freight terminals; or SIMOBGEN topics (RIS, VTMIS, EMSWe, eFTI, etc.)'
+      : 'напр. CORECOEN / COMPCOEN — ВВП і річкові порти; морські порти; мультимодальні термінали; або теми SIMOBGEN (RIS, VTMIS, EMSWe, eFTI тощо)')}
+    ${field(en ? 'TEN-T network layer' : 'Шар мережі TEN-T', en ? 'Core / Extended core / Comprehensive (per TEN-T maps)' : 'Core / Extended core / Comprehensive (за картами TEN-T)')}
+    ${field(en ? 'European Transport Corridor(s)' : 'Європейський транспортний коридор(и)', null)}
+    ${field(en ? 'Location of the action (GIS)' : 'Локація дії (GIS)', en ? 'Encode via GIS data button in submission system' : 'Кодування через кнопку GIS у системі подання')}
+    ${field(en ? 'Project type' : 'Тип проєкту', en ? 'Studies / Works / Mixed' : 'Дослідження / Роботи / Змішаний')}
+    ${field(en ? 'Duration' : 'Тривалість', en ? 'Works/mixed: typically max 4–5 years; studies: 2–3 years (per call rules)' : 'Роботи/змішані: зазвичай до 4–5 років; дослідження: 2–3 роки (за правилами конкурсу)')}
+    ${field(en ? 'CEF funding requested (EUR)' : 'Запитуване фінансування CEF (EUR)', null)}
+    ${field(en ? 'Total eligible costs (EUR)' : 'Загальні прийнятні витрати (EUR)', null)}
+    ${field(en ? 'Co-financing rate (indicative)' : 'Ставка співфінансування (орієнтовно)', en ? 'Up to 30–50% general envelope; higher rates possible under cohesion/military mobility topics where applicable' : 'До 30–50% у загальному конверті; вищі ставки можливі в cohesion / military mobility за наявності')}
+  </table>
+</div>
+
+<div class="doc-section">
+  <h4>${en ? '2. Application Form — Part B (technical description)' : '2. Application Form — Part B (технічний опис)'}</h4>
+  <table>
+    ${field(en ? '2.1 Relevance to call objectives & TEN-T' : '2.1 Відповідність цілям конкурсу та TEN-T', en
+      ? 'Describe contribution to TEN-T standards, corridor continuity, cross-border / Solidarity Lanes effect, modal shift to waterborne transport, safety and resilience.'
+      : 'Опишіть внесок у стандарти TEN-T, безперервність коридору, транскордонний ефект / Solidarity Lanes, переключення на водний транспорт, безпеку та стійкість.')}
+    ${field(en ? '2.2 Needs analysis & baseline' : '2.2 Аналіз потреб і базова лінія', en
+      ? 'Link to the consolidated needs register below. Quantify capacity, safety, environmental or digitalisation gaps.'
+      : 'Прив’язка до зведеного реєстру потреб нижче. Кількісно опишіть розриви спроможності, безпеки, екології або цифровізації.')}
+    ${field(en ? '2.3 Description of the action / work packages' : '2.3 Опис дії / робочі пакети', en
+      ? 'WP structure, activities, deliverables, milestones. Separate studies vs works where mixed.'
+      : 'Структура РП, заходи, результати, віхи. Для змішаних проєктів — окремо дослідження і роботи.')}
+    ${field(en ? '2.4 Maturity & implementation readiness' : '2.4 Зрілість і готовність до реалізації', en
+      ? 'Design status, permits, land, procurement readiness, governance, risk register.'
+      : 'Статус проєктування, дозволи, земля, готовність закупівель, врядування, реєстр ризиків.')}
+    ${field(en ? '2.5 Impact & EU added value' : '2.5 Вплив і додана вартість ЄС', en
+      ? 'Cross-border traffic, network effect, decarbonisation, interoperability, replication.'
+      : 'Транскордонний трафік, мережевий ефект, декарбонізація, інтероперабельність, масштабування.')}
+    ${field(en ? '2.6 Quality of implementation & consortium' : '2.6 Якість реалізації та консорціум', en
+      ? 'Beneficiaries, affiliated entities, operational capacity, previous projects (last 4 years).'
+      : 'Бенефіціари, афілійовані особи, операційна спроможність, попередні проєкти (останні 4 роки).')}
+  </table>
+</div>
+
+<div class="doc-section">
+  <h4>${en ? '3. Mandatory annexes (checklist)' : '3. Обов’язкові додатки (чекліст)'}</h4>
+  ${checklist([
+    en ? '<b>Detailed budget table per Work Package</b> (Excel from Submission System)' : '<b>Детальний бюджет по робочих пакетах</b> (Excel із системи подання)',
+    en ? '<b>Timetable / Gantt chart</b>' : '<b>Графік / діаграма Ганта</b>',
+    en ? '<b>Letter of support / Member State (or associated country) agreement</b>' : '<b>Лист підтримки / згода держави-члена (або асоційованої країни)</b>',
+    en ? '<b>Environmental compliance file (ECF)</b> — required for works and studies with physical intervention' : '<b>Файл екологічної відповідності (ECF)</b> — для робіт і досліджень із фізичним втручанням',
+    en ? '<b>Cost-Benefit Analysis</b> — full CBA cash-flow template and/or simplified CBA calculator (per call rules)' : '<b>Аналіз витрат і вигод (CBA)</b> — повний шаблон грошових потоків та/або спрощений калькулятор',
+    en ? 'Activity reports / list of previous key projects (last 4 years) — unless exempt (public bodies, etc.)' : 'Звіти / перелік ключових попередніх проєктів (4 роки) — якщо не звільнено (органи влади тощо)',
+    en ? 'GIS location data encoded in Part A' : 'GIS-дані локації в Part A'
+  ])}
+  <p class="muted">${en
+    ? 'Use only forms generated inside the Portal Submission System for the specific call/topic. Documents on the topic page are informational.'
+    : 'Використовуйте лише форми, згенеровані в Portal Submission System для конкретної теми конкурсу. Документи на сторінці теми — інформаційні.'}</p>
+</div>
+
+<div class="doc-section">
+  <h4>${en ? '4. Award criteria (evaluation focus)' : '4. Критерії відбору (на що дивляться експерти)'}</h4>
+  <table>
+    ${field(en ? 'Relevance' : 'Релевантність', en ? 'Fit to topic, TEN-T policy, EU priorities' : 'Відповідність темі, політиці TEN-T, пріоритетам ЄС')}
+    ${field(en ? 'Maturity' : 'Зрілість', en ? 'Readiness to implement within the proposed timeline' : 'Готовність реалізувати в запропоновані строки')}
+    ${field(en ? 'Impact' : 'Вплив', en ? 'EU added value, network effect, sustainability' : 'Додана вартість ЄС, мережевий ефект, сталість')}
+    ${field(en ? 'Quality' : 'Якість', en ? 'Sound work plan, governance, risk management, cost-effectiveness' : 'План робіт, врядування, ризики, економічна ефективність')}
+  </table>
+</div>
+
+<div class="doc-section">
+  <h4>${en ? '5. Needs register underpinning the investment (from NeedsList)' : '5. Реєстр потреб, що обґрунтовує інвестицію (з NeedsList)'}</h4>
+  <p><b>${en ? 'Indicative total:' : 'Орієнтовний підсумок:'}</b> ${total} USD · ${en ? 'Line items:' : 'Позицій:'} ${list.length}</p>
+  ${needsTable(list, lang)}
+</div>`;
+  }
+
+  /* ========== HORIZON EUROPE — ZEWT Ports of the Future ========== */
+  if (id === 'horizon_zewt_ports') {
+    return `
+<div class="doc-section">
+  <h4>${en ? '0. Call context' : '0. Контекст конкурсу'}</h4>
+  <p>${en
+    ? 'Horizon Europe Cluster 5 — Zero Emission Waterborne Transport (ZEWT) Partnership. Example topic family: <b>Ports of the Future</b> (Innovation Action): large-scale demonstrations for cleaner, smarter, more resilient small and medium maritime and inland ports. Official submission via Funding & Tenders Portal. Consortium required.'
+    : 'Horizon Europe, кластер 5 — партнерство Zero Emission Waterborne Transport (ZEWT). Приклад сімейства тем: <b>Ports of the Future</b> (Innovation Action): великомасштабні демонстрації для чистіших, розумніших і стійкіших малих/середніх морських і річкових портів. Подання — Funding & Tenders Portal. Потрібен консорціум.'}</p>
+</div>
+<div class="doc-section">
+  <h4>${en ? '1. Excellence' : '1. Excellence (науково-технічна якість)'}</h4>
+  <table>
+    ${field(en ? 'Objectives & ambition' : 'Цілі та амбіція', en
+      ? 'Demonstrate integrated green/digital port solutions at scale; contribute to EU Port Strategy and ZEWT roadmap.'
+      : 'Продемонструвати інтегровані зелені/цифрові портові рішення в масштабі; внесок у EU Port Strategy та дорожню карту ZEWT.')}
+    ${field(en ? 'Methodology' : 'Методологія', en
+      ? 'Demonstration sites (target: multiple TEN-T ports, mix of maritime + inland), KPIs, data governance, replication plan.'
+      : 'Демонстраційні майданчики (ціль: кілька портів TEN-T, морські + річкові), KPI, управління даними, план масштабування.')}
+    ${field(en ? 'TRL / innovation content' : 'Рівень готовності / інновація', en ? 'Typically IA: demonstration towards market (TRL 6–8 range depending on topic text)' : 'Зазвичай IA: демонстрація до ринку (TRL 6–8 залежно від тексту теми)')}
+  </table>
+</div>
+<div class="doc-section">
+  <h4>${en ? '2. Impact' : '2. Impact (вплив)'}</h4>
+  <table>
+    ${field(en ? 'Expected outcomes' : 'Очікувані результати', en
+      ? 'Emission reduction, energy integration, digital port operations, community benefits, transferable blueprints.'
+      : 'Зниження викидів, енергетична інтеграція, цифрові операції порту, вигоди для громад, відтворювані моделі.')}
+    ${field(en ? 'Pathway to impact' : 'Шлях до впливу', en ? 'Exploitation, standardisation, policy feedback, training' : 'Використання результатів, стандартизація, зворотний зв’язок у політику, навчання')}
+  </table>
+</div>
+<div class="doc-section">
+  <h4>${en ? '3. Quality & efficiency of implementation' : '3. Якість і ефективність реалізації'}</h4>
+  <table>
+    ${field(en ? 'Work plan / WPs' : 'План робіт / РП', null)}
+    ${field(en ? 'Consortium roles' : 'Ролі консорціуму', en
+      ? 'Port authorities, technology providers, research organisations, SMEs, public bodies'
+      : 'Адміністрації портів, постачальники технологій, дослідницькі організації, МСП, органи влади')}
+    ${field(en ? 'Risks & mitigation' : 'Ризики та пом’якшення', null)}
+    ${field(en ? 'Indicative resources linked to needs register' : 'Орієнтовні ресурси з реєстру потреб', total + ' USD (' + list.length + ' items)')}
+  </table>
+</div>
+<div class="doc-section">
+  <h4>${en ? '4. Needs / use-cases from Ukrainian maritime & IWW operators' : '4. Потреби / use-cases від українських операторів морського та ВВП транспорту'}</h4>
+  ${needsTable(list, lang)}
+</div>`;
+  }
+
+  /* ========== HORIZON — Autonomous vessels ========== */
+  if (id === 'horizon_autonomous') {
+    return `
+<div class="doc-section">
+  <h4>${en ? '0. Call context' : '0. Контекст конкурсу'}</h4>
+  <p>${en
+    ? 'Horizon Europe CL5 topic family on <b>autonomous vessels in short sea shipping and inland waterways</b> (Innovation Action / lump-sum model in recent work programmes). Focus: remote control (degree 3) and concepts toward full autonomy (degree 4), including port calling, berthing, cyber risk, standardisation, upskilling.'
+    : 'Сімейство тем Horizon Europe CL5 щодо <b>автономних суден у короткому морі та на ВВП</b> (Innovation Action / lump sum у актуальних робочих програмах). Фокус: дистанційне керування (ступінь 3) і концепції повної автономії (ступінь 4), включно з заходом у порт, швартуванням, кіберризиками, стандартизацією, підвищенням кваліфікації.'}</p>
+</div>
+<table>
+  ${field(en ? 'Demonstration scope' : 'Обсяг демонстрації', en
+    ? 'Remote operation without crew on board; IWW fully autonomous segments; full voyage including port calls'
+    : 'Дистанційна експлуатація без екіпажу на борту; сегменти повної автономії на ВВП; повний рейс включно із заходом у порт')}
+  ${field(en ? 'Safety & cyber' : 'Безпека та кібер', en
+    ? 'Risk management, data integrity, unlawful transfer risks, integration with evolving MASS regulation'
+    : 'Управління ризиками, цілісність даних, ризики неправомірної передачі, інтеграція з регулюванням MASS')}
+  ${field(en ? 'Human factors' : 'Людський фактор', en ? 'Operator upskilling, HMI, organisational change' : 'Підвищення кваліфікації операторів, HMI, організаційні зміни')}
+  ${field(en ? 'Net carbon impact' : 'Чистий кліматичний вплив', null)}
+  ${field(en ? 'Related equipment / systems from needs register' : 'Пов’язане обладнання / системи з реєстру потреб', total + ' USD')}
+</table>
+<div class="doc-section"><h4>${en ? 'Supporting needs register' : 'Підтримуючий реєстр потреб'}</h4>${needsTable(list, lang)}</div>`;
+  }
+
+  /* ========== HORIZON MarLEN / ZEWT R&I ========== */
+  if (id === 'horizon_marlen') {
+    return `
+<div class="doc-section">
+  <h4>${en ? '0. Context' : '0. Контекст'}</h4>
+  <p>${en
+    ? 'Aligned with <b>Zero Emission Waterborne Transport (ZEWT)</b> and transnational coordination actions such as <b>MarLEN</b> (Maritime Low Emission Network under Horizon Europe): sustainable fuels, electrification, energy efficiency, ship design & retrofitting, digitalisation, port infrastructure.'
+    : 'Узгоджено з <b>Zero Emission Waterborne Transport (ZEWT)</b> та транснаціональними діями на кшталт <b>MarLEN</b> (Maritime Low Emission Network у межах Horizon Europe): сталі палива, електрифікація, енергоефективність, дизайн і ретрофіт суден, цифровізація, портова інфраструктура.'}</p>
+</div>
+<table>
+  ${field(en ? 'Research / innovation focus area' : 'Фокус R&I', en
+    ? 'MPA-style: early concepts → experimental development → demonstration with end-users'
+    : 'Логіка MPA: ранні концепції → експериментальна розробка → демонстрація з кінцевими користувачами')}
+  ${field(en ? 'Industry participation' : 'Участь індустрії', en ? 'Mandatory in many ZEWT/MarLEN-type calls; SMEs encouraged' : 'Обов’язкова в багатьох конкурсах ZEWT/MarLEN; МСП заохочуються')}
+  ${field(en ? 'Cross-programme synergies' : 'Синергії з іншими програмами', 'CEF, Innovation Fund, LIFE, ERDF, national programmes')}
+  ${field(en ? 'Indicative cost base from national needs' : 'Орієнтовна вартісна база з національних потреб', total + ' USD')}
+</table>
+<div class="doc-section"><h4>${en ? 'National needs that can anchor demos / use-cases' : 'Національні потреби як якір для демо / use-case'}</h4>${needsTable(list, lang)}</div>`;
+  }
+
+  /* ========== existing shorter templates ========== */
+  if (id === 'needs_register_en' || id === 'ukraine_facility') {
+    const intro = {
+      ukraine_facility: en
+        ? '<div class="doc-section"><h4>1. Context and problem statement</h4><p>Ukraine’s maritime and inland waterway transport system requires urgent restoration and modernization of port infrastructure, fleet capacity, navigation safety and logistics connectivity to EU TEN-T corridors under wartime and recovery conditions.</p></div>'
+        : '<div class="doc-section"><h4>1. Контекст і проблема</h4><p>Система морського та внутрішнього водного транспорту України потребує відновлення і модернізації портової інфраструктури, флоту, безпеки судноплавства та логістичної зв’язності з коридорами TEN-T.</p></div>',
+      needs_register_en: en
+        ? '<div class="doc-section"><h4>Purpose</h4><p>Consolidated needs register for maritime ports, fleet, inland waterways, hydrography and navigation safety — for donor dialogue and technical appraisal.</p></div>'
+        : '<div class="doc-section"><h4>Призначення</h4><p>Зведений реєстр потреб портів, флоту, ВВП, гідрографії та безпеки судноплавства.</p></div>'
+    };
+    return (intro[id] || '') +
+      '<div class="doc-section"><h4>' + (en ? '2. Indicative investment needs' : '2. Орієнтовні інвестиційні потреби') + '</h4>' +
+      '<p><b>' + (en ? 'Total estimated amount:' : 'Сукупна оціночна вартість:') + ' ' + total + ' USD</b> · ' +
+      (en ? 'Line items:' : 'Позицій:') + ' ' + list.length + '</p>' +
+      needsTable(list, lang) + '</div>' +
+      '<div class="doc-section"><h4>' + (en ? '3. Implementation notes' : '3. Примітки щодо реалізації') + '</h4><table>' +
+      field(en ? 'Implementing entities' : 'Виконавці', enterprises.map(e => e.name).slice(0, 12).map(esc).join('; ') || null) +
+      field(en ? 'Safeguards / E&S' : 'Захисні заходи / E&S', en ? 'To be aligned with EU/IFI environmental and social requirements.' : 'Узгоджується з вимогами ЄС/МФО.') +
+      field(en ? 'Procurement approach' : 'Підхід до закупівель', en ? 'Transparent competitive procedures per applicable donor rules.' : 'Прозорі конкурентні процедури за правилами донора.') +
+      '</table></div>';
+  }
+
+  if (id === 'imo_itcp') {
+    return '<table>' +
+      field(en ? 'Beneficiary institutions' : 'Бенефіціарні установи', enterprises.slice(0, 8).map(e => e.name).map(esc).join('; ') || null) +
+      field(en ? 'Related IMO instruments' : 'Пов’язані інструменти ІМО', 'SOLAS, SAR, STCW, AtoN / IALA, ISM (as applicable)') +
+      field(en ? 'Identified capacity gap' : 'Виявлений розрив спроможностей', en
+        ? 'Limited technical capacity for navigation safety, hydrography, port State / flag functions and emergency response under recovery conditions.'
+        : 'Обмежена технічна спроможність щодо безпеки судноплавства, гідрографії, функцій держави порту/прапора та аварійного реагування.') +
+      field(en ? 'Requested assistance' : 'Запитувана допомога', en
+        ? 'Technical advisory, training, equipment specifications support and institutional capacity outputs linked to the needs register below.'
+        : 'Технічні консультації, навчання, підтримка специфікацій обладнання та інституційні результати.') +
+      field(en ? 'Indicative resource envelope (from register)' : 'Орієнтовний ресурсний пакет (з реєстру)', total + ' USD') +
+      '</table><div class="doc-section"><h4>' + (en ? 'Linked equipment / capacity needs' : 'Пов’язані потреби') + '</h4>' +
+      needsTable(list, lang) + '</div>';
+  }
+
+  if (id === 'ebrd_eib' || id === 'world_bank_ipf') {
+    return '<table>' +
+      field(en ? 'Project title (working)' : 'Робоча назва проєкту', en ? 'Maritime & inland waterway recovery package' : 'Пакет відновлення морського та внутрішнього водного транспорту') +
+      field(en ? 'Sector' : 'Сектор', en ? 'Transport — ports / IWW / navigation safety' : 'Транспорт — порти / ВВП / безпека судноплавства') +
+      field(en ? 'Estimated CAPEX (register-based)' : 'Орієнтовний CAPEX (за реєстром)', total + ' USD') +
+      field(en ? 'Components (draft)' : 'Компоненти (чернетка)', en
+        ? 'C1 Port infrastructure & equipment; C2 Fleet / IWW operations; C3 Navigation safety & hydrography; C4 Institutional capacity'
+        : 'К1 Портова інфраструктура; К2 Флот / ВВП; К3 Безпека судноплавства та гідрографія; К4 Інституційна спроможність') +
+      field(en ? 'E&S risk screening (preliminary)' : 'Попередній E&S скринінг', en
+        ? 'Construction/operations in port and waterway areas; waste, water, OHS, community safety — full assessment required.'
+        : 'Будівництво/експлуатація в портових і водних зонах — потрібна повна оцінка.') +
+      field(en ? 'Procurement' : 'Закупівлі', en ? 'Per bank procurement regulations; packaging TBD.' : 'За правилами банку; пакети уточнюються.') +
+      '</table><div class="doc-section"><h4>' + (en ? 'Detailed needs underpinning CAPEX' : 'Детальні потреби') + '</h4>' +
+      needsTable(list, lang) + '</div>';
+  }
+
+  if (id === 'undp_rbm') {
+    return '<table>' +
+      field('Outcome', en ? 'Improved resilient maritime/IWW service capacity' : 'Підвищена стійка спроможність морських/річкових сервісів') +
+      field('Outputs', en ? 'Equipment delivered; procedures updated; staff trained' : 'Поставлено обладнання; оновлено процедури; навчено персонал') +
+      field(en ? 'Indicative cost (register)' : 'Орієнтовна вартість (реєстр)', total + ' USD') +
+      field(en ? 'Risks' : 'Ризики', en ? 'Security constraints, supply chain delays, FX volatility' : 'Безпекові обмеження, затримки поставок, валютні коливання') +
+      '</table><div class="doc-section"><h4>Needs contribution</h4>' + needsTable(list, lang) + '</div>';
+  }
+
+  if (id === 'gcf_ports') {
+    return '<table>' +
+      field(en ? 'Climate problem' : 'Кліматична проблема', en
+        ? 'Port and waterway assets exposed to extreme weather, water-level variability and energy vulnerability.'
+        : 'Портові та водні активи під впливом екстремальної погоди, коливань рівня води та енергетичної вразливості.') +
+      field(en ? 'Proposed response' : 'Пропонована відповідь', en
+        ? 'Climate-resilient equipment, energy autonomy, safer navigation and adaptive operations.'
+        : 'Кліматично стійке обладнання, енергетична автономність, безпечніша навігація та адаптивна експлуатація.') +
+      field(en ? 'Indicative financing need' : 'Орієнтовна потреба у фінансуванні', total + ' USD') +
+      '</table><div class="doc-section"><h4>' + (en ? 'Underlying needs register' : 'Базовий реєстр потреб') + '</h4>' +
+      needsTable(list, lang) + '</div>';
+  }
+
+  return needsTable(list, lang);
+}
+
+function closeKpiModal(){
+  const m=document.getElementById('kpiModal')||document.getElementById('historyModal');
+  if(!m)return;
+  m.classList.remove('is-open');
+  const finish=()=>{
+    if(m.classList.contains('is-open'))return;
+    m.hidden=true;m.setAttribute('hidden','');m.style.display='none';
+    document.body.classList.remove('modal-open');
+  };
+  const onEnd=e=>{if(e.target!==m)return;m.removeEventListener('transitionend',onEnd);finish();};
+  m.addEventListener('transitionend',onEnd);
+  setTimeout(finish,280);
+}
+function openKpiModalEl(id){
+  const m=document.getElementById(id||'kpiModal');
+  if(!m)return;
+  m.hidden=false;m.removeAttribute('hidden');m.style.display='flex';
+  document.body.classList.add('modal-open');
+  void m.offsetWidth;
+  requestAnimationFrame(()=>m.classList.add('is-open'));
+}
+document.addEventListener('click',function(e){
+  const t=e.target; if(!t)return;
+  if(t.id==='kpiModalClose'||(t.closest&&t.closest('#kpiModalClose'))){e.preventDefault();e.stopPropagation();closeKpiModal();return;}
+  if(t.id==='kpiModal')closeKpiModal();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){const m=document.getElementById('kpiModal');if(m&&!m.hidden)closeKpiModal();}
+});
+
+function openFormModal(id){
+  const f=FORMS.find(x=>x.id===id);
+  if(!f)return;
+  const lang=($('lang')&&$('lang').value)||'uk';
+  const list=typeof filteredNeeds==='function'?filteredNeeds():[];
+  const title=document.getElementById('kpiModalTitle');
+  const body=document.getElementById('kpiModalBody');
+  if(!title||!body){openForm(id,'template');return;}
+  title.textContent=(lang==='en'?f.title_en:f.title_uk);
+  const blurb=lang==='en'?f.blurb_en:f.blurb_uk;
+  const tags=(f.tags||[]).map(t=>'<span class="tag">'+esc(t)+'</span>').join(' ');
+  let preview='';
+  try{preview=typeof buildFormBody==='function'?buildFormBody(id,lang,list):'';}catch(err){preview='<p class="muted">'+esc(err.message||err)+'</p>';}
+  body.innerHTML='<p class="org" style="color:#1f6fa8;font-weight:700">'+esc(f.org)+'</p>'+
+    '<p>'+esc(blurb||'')+'</p>'+
+    '<div class="tags" style="margin:8px 0">'+tags+'</div>'+
+    '<p class="muted">Потреб у вибірці: '+list.length+' · ≈ '+(typeof fmt==='function'?fmt(typeof sumUsd==='function'?sumUsd(list):0):list.length)+' USD</p>'+
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0">'+
+      '<button type="button" class="open-form" data-id="'+esc(id)+'" data-tab="template">Повний шаблон на сторінці</button>'+
+      '<button type="button" class="ghost open-form" data-id="'+esc(id)+'" data-tab="examples">Приклади</button>'+
+      '<button type="button" class="ghost open-form" data-id="'+esc(id)+'" data-tab="criteria">Критерії</button>'+
+      '<button type="button" class="ghost open-form" data-id="'+esc(id)+'" data-tab="partners">Партнери</button>'+
+    '</div>'+
+    '<div class="form-modal-preview" style="border-top:1px solid #e2e8f0;padding-top:12px;max-height:50vh;overflow:auto">'+preview+'</div>';
+  body.querySelectorAll('.open-form').forEach(b=>b.onclick=()=>{closeKpiModal();openForm(b.dataset.id,b.dataset.tab||'template');});
+  openKpiModalEl();
+}
+</script>
+
+<div id="kpiModal" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff;z-index:1">
+      <h3 id="kpiModalTitle" style="margin:0">Деталі</h3>
+      <button type="button" class="ghost" id="kpiModalClose" aria-label="Закрити">✕</button>
+    </div>
+    <div id="kpiModalBody" style="padding:12px 16px"></div>
+  </div>
+</div>
+<style>
+.qa-kpi.kpi-click,.portfolio-kpi.kpi-click,.form-card.kpi-click{cursor:pointer;transition:.15s}
+.qa-kpi.kpi-click:hover,.portfolio-kpi.kpi-click:hover{box-shadow:0 4px 14px rgba(10,37,64,.14);transform:translateY(-1px)}
+.form-card.kpi-click:hover{box-shadow:0 6px 18px rgba(10,37,64,.12);border-color:#93c5fd}
+.modal-backdrop[hidden]{display:none!important}
+.modal-backdrop:not([hidden]){display:flex}
+</style>
+</body>
+</html>

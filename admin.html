@@ -1,0 +1,973 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Адміністратор — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css"><style>.kpi-click{cursor:pointer}.kpi-click:hover{box-shadow:0 4px 14px rgba(10,37,64,.12);transform:translateY(-1px)}.cal-grid{user-select:none}</style><meta name="theme-color" content="#0a2540">
+<script>
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+  }
+</script>
+<script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+<style id="kpi-modal-fix">.modal-backdrop[hidden]{display:none!important}.modal-backdrop{display:flex}</style></head><body>
+<header id="top"></header>
+<main class="admin-main">
+<div class="card admin-quick-actions" aria-label="Швидкі дії адміністратора" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+  <a class="button-like" href="portfolio.html?new=1">＋ Створити проєкт</a>
+  <a class="button-like ghost" href="proposal.html">Створити проєктну пропозицію</a>
+  <a class="button-like ghost" href="reports.html">Перейти до звітів</a>
+</div>
+<nav class="tabs" role="tablist" aria-label="Розділи панелі адміністратора" id="adminTabs">
+  <button type="button" role="tab" data-t="dash" class="on" aria-selected="true" id="tab-dash">Аналітика</button>
+  <button type="button" role="tab" data-t="needs" aria-selected="false" id="tab-needs">Потреби та вивантаження</button>
+  <button type="button" role="tab" data-t="ent" aria-selected="false" id="tab-ent">Підприємства</button>
+  <button type="button" role="tab" data-t="dir" aria-selected="false" id="tab-dir">Довідники</button>
+  <button type="button" role="tab" data-t="cal" aria-selected="false" id="tab-cal">Календар планування</button>
+</nav>
+
+<section id="dash" role="tabpanel" aria-labelledby="tab-dash">
+  <div class="dash-head">
+    <div><h2>Аналітична панель</h2><p class="muted">Огляд заявлених потреб із можливістю зміни типу графіків</p></div>
+    <button type="button" id="refreshDash" class="ghost">Оновити дані</button>
+  </div>
+  <div id="dashboard" aria-live="polite"></div>
+</section>
+
+<section id="needs" role="tabpanel" aria-labelledby="tab-needs" hidden>
+  <div class="card">
+    <div class="bar">
+      <select id="fe"></select>
+      <select id="fs"></select>
+      <select id="fu"><option value="">Уся терміновість</option><option>нагальна</option><option>термінова</option><option>перспективна</option></select>
+      <select id="fdst"><option value="">Усі напрями подання</option><option value="empty">Ще не подавалися (порожні)</option></select>
+      <input id="q" placeholder="Пошук за назвою, країною, виробником…">
+      <button type="button" id="toggleColsBtn" class="ghost">⚙ Налаштувати стовпці</button>
+    </div>
+
+    <div id="colPickerBox" class="col-picker-panel" hidden>
+      <div class="col-picker-head">
+        <b>Оберіть стовпці для відображення та комбінування:</b>
+        <div>
+          <button type="button" id="colsAll" class="ghost small">Усі</button>
+          <button type="button" id="colsReset" class="ghost small">Стандартний набір</button>
+        </div>
+      </div>
+      <div id="colCheckboxes" class="col-checkboxes"></div>
+    </div>
+
+    <div class="export-toolbar">
+      <span id="selectedBadge" class="badge-info">Обрано галочками: 0</span>
+      <div class="batch-assign">
+        <select id="batchDestSelect"><option value="">— Призначити «Куди подавали» обраним —</option></select>
+        <button type="button" id="applyBatchDest" class="ghost">Застосувати до обраних</button>
+        <button type="button" id="clearBatchDest" class="ghost">Очистити «Куди подавали»</button>
+      </div>
+      <div class="download-group">
+        <button type="button" id="dlExcel" class="btn-excel">⬇ Excel (обрані)</button>
+        <button type="button" id="dlCsv" class="ghost">⬇ Завантажити CSV (обрані)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ntable" class="wrap card"></div>
+  <div id="needsPager"></div>
+</section>
+
+<section id="ent" role="tabpanel" aria-labelledby="tab-ent" hidden>
+  <div id="stats" class="wrap card"></div>
+  <div class="card">
+    <h3>Підприємства (додати, перейменувати, видалити)</h3>
+    <div id="entcrud" class="wrap"></div>
+    <p class="muted">Паролі підприємств задаються в базі скриптом. Новий користувач прив'язується командою <code>select nl_link_user('email','КОД');</code> у SQL Editor.</p>
+  </div>
+</section>
+
+<section id="dir" role="tabpanel" aria-labelledby="tab-dir" hidden>
+  <div class="card">
+    <h3>Сектори (код для системи, повна назва UA та EN)</h3>
+    <div id="sec" class="wrap"></div>
+  </div>
+  <div class="card">
+    <h3>Куди подавати (назва, вимоги)</h3>
+    <div id="dst" class="wrap"></div>
+  </div>
+</section>
+
+<section id="cal" role="tabpanel" aria-labelledby="tab-cal" hidden>
+  <div class="dash-head">
+    <div><h2>Календар професійного планування</h2><p class="muted">Планування дедлайнів, перевірок і звітних періодів</p></div>
+    <button type="button" id="calToday" class="ghost">Сьогодні</button>
+  </div>
+  <div class="card" style="padding:1rem">
+    <div id="calNav" style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+      <button type="button" id="calPrev" class="ghost">‹</button>
+      <strong id="calTitle"></strong>
+      <button type="button" id="calNext" class="ghost">›</button>
+      <select id="calView" style="margin-left:auto"><option value="month">Місяць</option><option value="week">Тиждень</option></select>
+    </div>
+    <div id="calGrid" class="cal-grid"></div>
+    <div id="calEvents" style="margin-top:16px"></div>
+  </div>
+</section>
+</main>
+
+
+
+<div id="kpiModal" class="modal-backdrop" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" style="max-width:720px;max-height:80vh;overflow:auto">
+    <div class="modal-head"><h3 id="kpiModalTitle">Деталі</h3><button type="button" class="ghost" id="kpiModalClose">✕</button></div>
+    <div id="kpiModalBody" style="padding:12px"></div>
+  </div>
+</div>
+
+<div id="historyModal" class="modal-backdrop" hidden>
+  <div class="modal-card history-modal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-head">
+      <h3 id="historyTitle">Коментарі та історія</h3>
+      <button type="button" class="ghost small" id="historyClose">✕</button>
+    </div>
+    <p class="muted" id="historyNeedLabel"></p>
+    <div id="historyList" class="history-list"></div>
+    <form id="historyForm" class="history-form">
+      <label>Новий коментар
+        <textarea id="historyBody" rows="3" maxlength="2000" required placeholder="Залиште примітку для колег…"></textarea>
+      </label>
+      <div class="bar" style="margin:0">
+        <button type="submit">Додати коментар</button>
+        <button type="button" class="ghost" id="historyRefresh">Оновити</button>
+      </div>
+      <p class="err" id="historyError" hidden></p>
+    </form>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let U, ents = [], secs = [], dsts = [], needs = [], selectedIds = new Set();
+let needsPage = 1, needsPageSize = 50;
+
+const ALL_COLUMNS = [
+  { id: 'enterprise', label: 'Підприємство', def: true },
+  { id: 'sector', label: 'Сектор', def: true },
+  { id: 'name_ua', label: 'Найменування (UA)', def: true },
+  { id: 'name_en', label: 'Найменування (EN)', def: true },
+  { id: 'specs_ua', label: 'Характеристики (UA)', def: false },
+  { id: 'specs_en', label: 'Характеристики (EN)', def: false },
+  { id: 'just_ua', label: 'Обґрунтування (UA)', def: false },
+  { id: 'just_en', label: 'Обґрунтування (EN)', def: false },
+  { id: 'quantity', label: 'Кількість', def: true },
+  { id: 'unit', label: 'Од. вим.', def: true },
+  { id: 'price', label: 'Ціна, USD', def: true },
+  { id: 'total', label: 'Сума, USD', def: true },
+  { id: 'urgency', label: 'Терміновість', def: true },
+  { id: 'country', label: 'Країна виробник', def: true },
+  { id: 'manufacturers', label: 'Виробники', def: false },
+  { id: 'duration', label: 'Тривалість', def: false },
+  { id: 'executor', label: 'Виконавець', def: false },
+  { id: 'contact', label: 'Контактна особа', def: false },
+  { id: 'destinations', label: 'Куди подавали', def: true },
+  { id: 'note', label: 'Стан запису', def: false }
+];
+
+const COLS_STORAGE_KEY = 'nl_admin_visible_cols_v1';
+let visibleCols = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(COLS_STORAGE_KEY) || 'null');
+    if (Array.isArray(saved) && saved.length) return new Set(saved);
+  } catch (_) {}
+  return new Set(ALL_COLUMNS.filter(c => c.def).map(c => c.id));
+})();
+
+function saveVisibleCols() {
+  localStorage.setItem(COLS_STORAGE_KEY, JSON.stringify([...visibleCols]));
+}
+
+function initColumnPicker() {
+  $('toggleColsBtn').onclick = () => $('colPickerBox').hidden = !$('colPickerBox').hidden;
+  $('colsAll').onclick = () => {
+    visibleCols = new Set(ALL_COLUMNS.map(c => c.id));
+    saveVisibleCols(); renderColumnPicker(); renderNeeds();
+  };
+  $('colsReset').onclick = () => {
+    visibleCols = new Set(ALL_COLUMNS.filter(c => c.def).map(c => c.id));
+    saveVisibleCols(); renderColumnPicker(); renderNeeds();
+  };
+  renderColumnPicker();
+}
+
+function renderColumnPicker() {
+  $('colCheckboxes').innerHTML = ALL_COLUMNS.map(c => `
+    <label class="col-chip">
+      <input type="checkbox" data-col="${c.id}" ${visibleCols.has(c.id) ? 'checked' : ''}>
+      <span>${esc(c.label)}</span>
+    </label>
+  `).join('');
+  $('colCheckboxes').querySelectorAll('input').forEach(inp => {
+    inp.onchange = () => {
+      if (inp.checked) visibleCols.add(inp.dataset.col);
+      else if (visibleCols.size > 1) visibleCols.delete(inp.dataset.col);
+      else { inp.checked = true; return; }
+      saveVisibleCols();
+      renderNeeds();
+    };
+  });
+}
+
+function switchAdminTab(tabId) {
+  const valid = ['dash', 'needs', 'ent', 'dir', 'cal'];
+  if (!valid.includes(tabId)) return;
+  valid.forEach(s => {
+    const panel = $(s);
+    if (panel) panel.hidden = s !== tabId;
+  });
+  document.querySelectorAll('#adminTabs [role="tab"]').forEach(btn => {
+    const on = btn.dataset.t === tabId;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  try {
+    if (tabId === 'dash') loadDashboard();
+    else if (tabId === 'needs') {
+      if (!needs.length) loadNeeds();
+      else renderNeeds();
+    }
+    else if (tabId === 'ent') loadEnt();
+    else if (tabId === 'dir') loadDir();
+    else if (tabId === 'cal') renderCalendar();
+  } catch (err) {
+    console.error('Tab switch error:', err);
+    toast('Помилка перемикання розділу: ' + (err.message || err), 'error');
+  }
+}
+
+(async () => {
+  U = await requireUser('admin'); if (!U) return; topbar(U);
+  initColumnPicker();
+
+  const tabsNav = $('adminTabs');
+  if (tabsNav) {
+    tabsNav.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-t]');
+      if (!btn || !tabsNav.contains(btn)) return;
+      e.preventDefault();
+      switchAdminTab(btn.dataset.t);
+    });
+    tabsNav.addEventListener('keydown', e => {
+      const tabs = [...tabsNav.querySelectorAll('button[data-t]')];
+      const i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const next = e.key === 'ArrowRight' ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+        tabs[next].focus();
+        switchAdminTab(tabs[next].dataset.t);
+      }
+    });
+  }
+
+  const resetAndRender = () => { needsPage = 1; renderNeeds(); };
+  ['fe', 'fs', 'fu', 'fdst'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('change', resetAndRender);
+  });
+  if ($('q')) $('q').addEventListener('input', debounce(resetAndRender, 280));
+  if ($('applyBatchDest')) $('applyBatchDest').addEventListener('click', applyBatchDestination);
+  if ($('clearBatchDest')) $('clearBatchDest').addEventListener('click', clearBatchDestination);
+  if ($('dlExcel')) $('dlExcel').addEventListener('click', () => exportSelectedNeeds('xlsx'));
+  if ($('dlCsv')) $('dlCsv').addEventListener('click', () => exportSelectedNeeds('csv'));
+  if ($('refreshDash')) $('refreshDash').addEventListener('click', loadDashboard);
+
+  await loadRefs();
+  await loadNeeds();
+  await loadDashboard();
+
+  /* kpi modal close via closeKpiModal delegation */
+  if ($('calPrev')) $('calPrev').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()-1); renderCalendar(); });
+  if ($('calNext')) $('calNext').addEventListener('click', () => { calDate.setMonth(calDate.getMonth()+1); renderCalendar(); });
+  if ($('calToday')) $('calToday').addEventListener('click', () => { calDate = new Date(); renderCalendar(); });
+
+})();
+
+async function loadDashboard() {
+  const host = $('dashboard');
+  setStatus(host, { loading: true });
+  const [nr, er, sr, dr] = await Promise.all([
+    sb.from('nl_needs').select('id,enterprise_id,sector_id,destination_ids,status,urgency,quantity,unit_price_usd,total_usd,origin_country,name_en,justification_en,created_at'),
+    sb.from('nl_enterprises').select('id,name').order('name'),
+    sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua'),
+    sb.from('nl_destinations').select('id,name').order('name')
+  ]);
+  const failed = [nr, er, sr, dr].find(x => x.error);
+  if (failed) {
+    setStatus(host, { error: 'Не вдалося завантажити аналітику: ' + failed.error.message });
+    return;
+  }
+
+  const ns = nr.data || [];
+  const es = er.data || [];
+  const ss = (sr.data && sr.data.length) ? sr.data : FALLBACK_SECTORS;
+  const ds = dr.data || [];
+
+  const money = n => Number(n || 0);
+  const total = ns.reduce((a, n) => a + money(n.total_usd), 0);
+  const entMap = Object.fromEntries(es.map(x => [String(x.id), x.name]));
+  const secMap = Object.fromEntries(ss.map(x => [String(x.id), sectorFullName(x, 'uk')]));
+
+  const aggregate = (keyFn) => {
+    const m = new Map();
+    ns.forEach(n => {
+      const k = keyFn(n) || 'Не визначено';
+      const a = m.get(k) || { count: 0, value: 0 };
+      a.count++;
+      a.value += money(n.total_usd);
+      m.set(k, a);
+    });
+    return [...m.entries()].map(([lbl, v]) => ({ label: lbl, count: v.count, value: v.value })).sort((a, b) => b.value - a.value);
+  };
+
+  const priorities = ['нагальна', 'термінова', 'перспективна'].map(k => {
+    const matched = ns.filter(n => n.urgency === k);
+    return {
+      label: k[0].toUpperCase() + k.slice(1),
+      count: matched.length,
+      value: matched.reduce((a, n) => a + money(n.total_usd), 0)
+    };
+  });
+
+  const sectorsData = aggregate(n => secMap[String(n.sector_id)]);
+  const enterprisesData = aggregate(n => entMap[String(n.enterprise_id)]);
+
+  const readinessAgg = new Map([
+    ['Повністю готові до міжнар. подання (EN + сектор)', { count: 0, value: 0 }],
+    ['Потребують заповнення EN або сектору', { count: 0, value: 0 }],
+    ['Вже прив’язані до каналу «Куди подавали»', { count: 0, value: 0 }]
+  ]);
+
+  ns.forEach(n => {
+    const valUsd = money(n.total_usd);
+    const hasEn = Boolean((n.name_en && n.name_en.trim()) || (n.justification_en && n.justification_en.trim()));
+    const hasSec = Boolean(n.sector_id);
+    const hasDest = Array.isArray(n.destination_ids) && n.destination_ids.length > 0;
+
+    if (hasEn && hasSec) {
+      const r = readinessAgg.get('Повністю готові до міжнар. подання (EN + сектор)');
+      r.count++; r.value += valUsd;
+    } else {
+      const r = readinessAgg.get('Потребують заповнення EN або сектору');
+      r.count++; r.value += valUsd;
+    }
+
+    if (hasDest) {
+      const d = readinessAgg.get('Вже прив’язані до каналу «Куди подавали»');
+      d.count++; d.value += valUsd;
+    }
+  });
+
+  const readinessData = [...readinessAgg.entries()]
+    .map(([lbl, v]) => ({ label: lbl, count: v.count, value: v.value }))
+    .filter(x => x.count > 0 || x.label.indexOf('Повністю') === 0);
+
+  const chartConfigs = {
+    sectors: { items: sectorsData },
+    enterprises: { items: enterprisesData },
+    urgency: { items: priorities },
+    readiness: { items: readinessData }
+  };
+
+  const withEnCount = ns.filter(n => n.name_en && n.name_en.trim()).length;
+  const unsubmittedCount = ns.filter(n => !(n.destination_ids && n.destination_ids.length)).length;
+
+  host.innerHTML =
+    '<div class="kpi-grid">' +
+      '<article class="kpi kpi-click" data-kpi="all" tabindex="0" role="button"><span>Усього позицій</span><strong>' + ns.length.toLocaleString('uk-UA') + '</strong><small>У реєстрі потреб</small></article>' +
+      '<article class="kpi kpi-click" data-kpi="value" tabindex="0" role="button"><span>Загальна вартість</span><strong>' + fmt(total) + ' <small>USD</small></strong><small>Сукупна оцінка потреб</small></article>' +
+      '<article class="kpi kpi-click" data-kpi="ents" tabindex="0" role="button"><span>Активні підприємства</span><strong>' + new Set(ns.map(n => n.enterprise_id).filter(Boolean)).size + '</strong><small>Із ' + es.length + ' у системі</small></article>' +
+      '<article class="kpi kpi-click" data-kpi="en" tabindex="0" role="button"><span>Англомовна назва (EN)</span><strong>' + withEnCount + ' / ' + ns.length + '</strong><small>Готовність до англомовних звітів</small></article>' +
+      '<article class="kpi kpi-click" data-kpi="unsub" tabindex="0" role="button"><span>Не подавалися</span><strong>' + unsubmittedCount + '</strong><small>«Куди подавали» порожнє</small></article>' +
+    '</div>' +
+    '<div class="dash-grid">' +
+      renderChartWidget({ id: 'sectors', title: 'Потреби за секторами (повні назви)', subtitle: 'Фінансовий обсяг та кількість позицій по секторах', items: sectorsData, defaultType: 'hbar' }) +
+      renderChartWidget({ id: 'enterprises', title: 'Підприємства за сумою потреб', subtitle: 'Розподіл заявленої вартості між підприємствами', items: enterprisesData, defaultType: 'bar' }) +
+      renderChartWidget({ id: 'urgency', title: 'Фінансова структура за терміновістю', subtitle: 'Нагальна, термінова та перспективна черги', items: priorities, defaultType: 'donut' }) +
+      renderChartWidget({ id: 'readiness', title: 'Готовність позицій до міжнародного подання', subtitle: 'Наявність EN-опису, сектору та відбору за напрямами', items: readinessData, defaultType: 'hbar' }) +
+    '</div>';
+
+  bindChartSwitchers(host, chartConfigs);
+  host.querySelectorAll('.kpi-click').forEach(el => {
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', () => openKpiModal(el.dataset.kpi, ns, es, secs));
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openKpiModal(el.dataset.kpi, ns, es, secs); } });
+  });
+}
+
+async function loadRefs() {
+  const [eRes, sRes, dRes] = await Promise.all([
+    sb.from('nl_enterprises').select('*').order('name'),
+    sb.from('nl_sectors').select('*').order('name_ua'),
+    sb.from('nl_destinations').select('*').order('name')
+  ]);
+  ents = eRes.data || [];
+  secs = (Array.isArray(sRes.data) && sRes.data.length) ? sRes.data : FALLBACK_SECTORS;
+  dsts = dRes.data || [];
+
+  const opt = (a, first, lf) => `<option value="">${first}</option>` + a.map(x => `<option value="${esc(x.id)}">${esc(lf(x))}</option>`).join('');
+  $('fe').innerHTML = opt(ents, 'Усі підприємства', x => x.name);
+  $('fs').innerHTML = opt(secs, 'Усі сектори', x => sectorFullName(x, 'uk')) + '<option value="none">— без сектору —</option>';
+  $('fdst').innerHTML = '<option value="">Усі напрями подання</option><option value="empty">Порожнє («Куди подавали» не заповнено)</option>' +
+    dsts.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('');
+  fillBatchDest();
+}
+
+/* «Куди подавали»: показуємо лише ті напрями, куди справді подавали; додаємо зі списку або створюємо новий. */
+function dstCellInner(ids) {
+  const chips = ids.map(id => {
+    const d = dsts.find(x => String(x.id) === String(id));
+    return d ? '<span class="dst-chip" data-id="' + esc(id) + '">' + esc(d.name) +
+      ' <button type="button" class="dst-x" title="Прибрати напрям" aria-label="Прибрати">×</button></span>' : '';
+  }).join('');
+  const rest = dsts.filter(d => !ids.includes(String(d.id)));
+  return '<div class="dst-chips">' + (chips || '<span class="muted">не подавалось</span>') + '</div>' +
+    '<select class="dst-add" title="Додати напрям, куди подали"><option value="">＋ Додати напрям…</option>' +
+    rest.map(d => '<option value="' + esc(d.id) + '">' + esc(d.name) + '</option>').join('') +
+    '<option value="__new">＋ Створити новий напрям…</option></select>';
+}
+
+async function createDestinationPrompt() {
+  const name = (window.prompt('Назва нового напряму (донор / програма / орган подання):') || '').trim();
+  if (!name) return null;
+  const same = dsts.find(d => String(d.name).trim().toLowerCase() === name.toLowerCase());
+  if (same) return same;
+  const { data, error } = await sb.from('nl_destinations').insert({ name }).select('id,name').single();
+  if (error || !data) { toast((error && error.message) || 'Не вдалося створити напрям', 'error'); return null; }
+  dsts.push(data);
+  dsts.sort((a, b) => String(a.name).localeCompare(String(b.name), 'uk'));
+  fillBatchDest();
+  toast('Напрям «' + name + '» створено', 'success');
+  return data;
+}
+
+function bindDstCell(td) {
+  const ids = () => JSON.parse(td.dataset.dst || '[]');
+  const set = v => { td.dataset.dst = JSON.stringify(v); td.innerHTML = dstCellInner(v); bindDstCell(td); };
+  td.querySelectorAll('.dst-x').forEach(b => b.onclick = () => {
+    const id = b.closest('.dst-chip').dataset.id;
+    set(ids().filter(x => x !== id));
+  });
+  const add = td.querySelector('.dst-add');
+  if (add) add.onchange = async () => {
+    let id = add.value;
+    if (id === '__new') { const d = await createDestinationPrompt(); id = d ? String(d.id) : ''; }
+    if (!id) { add.value = ''; return; }
+    const cur = ids();
+    set(cur.includes(id) ? cur : [...cur, id]);
+  };
+}
+
+function fillBatchDest() {
+  $('batchDestSelect').innerHTML = '<option value="">— Призначити «Куди подавали» обраним —</option>' +
+    dsts.map(d => `<option value="${esc(d.id)}">${esc(d.name)}</option>`).join('') +
+    '<option value="__new">＋ Створити новий напрям…</option>';
+}
+
+async function loadNeeds() {
+  setStatus($('ntable'), { loading: true });
+  const { data, error } = await sb.from('nl_needs').select('*').order('created_at', { ascending: false });
+  if (error) {
+    setStatus($('ntable'), { error: 'Помилка завантаження потреб: ' + error.message });
+    return;
+  }
+  needs = data || [];
+  selectedIds = new Set(needs.map(n => String(n.id)));
+  renderNeeds();
+}
+
+function getFilteredNeeds() {
+  const q = $('q').value.toLowerCase(), e = $('fe').value, s = $('fs').value, u = $('fu').value, d = $('fdst').value;
+  return needs.filter(n => (!e || String(n.enterprise_id) === String(e))
+    && (!s || (s === 'none' ? !n.sector_id : String(n.sector_id) === String(s)))
+    && (!u || n.urgency === u)
+    && (!d || (d === 'empty' ? !(n.destination_ids || []).length : (n.destination_ids || []).map(String).includes(String(d))))
+    && (!q || [n.name, n.name_en, n.manufacturers, n.origin_country, n.specs].some(x => String(x || '').toLowerCase().includes(q))));
+}
+
+function updateSelectedBadge(filteredList) {
+  const countInView = filteredList.filter(n => selectedIds.has(String(n.id))).length;
+  $('selectedBadge').textContent = `Обрано галочками: ${countInView} із ${filteredList.length}`;
+}
+
+function renderNeeds() {
+  const list = getFilteredNeeds();
+  const state = paginate(list, needsPage, needsPageSize);
+  needsPage = state.page;
+  const pageItems = state.slice;
+  const en = Object.fromEntries(ents.map(x => [String(x.id), x.name]));
+  const activeCols = ALL_COLUMNS.filter(c => visibleCols.has(c.id));
+  const allChecked = pageItems.length > 0 && pageItems.every(n => selectedIds.has(String(n.id)));
+
+  const renderCell = (colId, n) => {
+    switch (colId) {
+      case 'enterprise': return '<td>' + esc(en[String(n.enterprise_id)] || '—') + '</td>';
+      case 'sector':
+        return '<td><select class="sec"><option value="">—</option>' + secs.map(x =>
+          '<option value="' + esc(x.id) + '"' + (String(x.id) === String(n.sector_id) ? ' selected' : '') + '>' + esc(sectorFullName(x, 'uk')) + '</option>'
+        ).join('') + '</select></td>';
+      case 'name_ua': return '<td><b>' + esc(n.name) + '</b></td>';
+      case 'name_en': return '<td>' + esc(n.name_en || '—') + '</td>';
+      case 'specs_ua': return '<td><small>' + esc(n.specs || '—') + '</small></td>';
+      case 'specs_en': return '<td><small>' + esc(n.specs_en || '—') + '</small></td>';
+      case 'just_ua': return '<td><small>' + esc(n.justification || '—') + '</small></td>';
+      case 'just_en': return '<td><small>' + esc(n.justification_en || '—') + '</small></td>';
+      case 'quantity': return '<td class="r">' + esc(n.quantity) + '</td>';
+      case 'unit': return '<td>' + esc(n.unit || '') + '</td>';
+      case 'price': return '<td class="r">' + fmt(n.unit_price_usd) + '</td>';
+      case 'total': return '<td class="r"><b>' + fmt(n.total_usd) + '</b></td>';
+      case 'urgency': return '<td>' + esc(n.urgency) + '</td>';
+      case 'country': return '<td>' + esc(n.origin_country || '—') + '</td>';
+      case 'manufacturers': return '<td>' + esc(n.manufacturers || '—') + '</td>';
+      case 'duration': return '<td>' + esc(n.implementation_duration || '—') + '</td>';
+      case 'executor': return '<td>' + esc(n.executor || '—') + '</td>';
+      case 'contact': return '<td>' + esc(n.contact_person || '—') + '</td>';
+      case 'destinations':
+        return '<td class="dst-cell" data-dst="' + esc(JSON.stringify((n.destination_ids || []).map(String))) + '">' +
+          dstCellInner((n.destination_ids || []).map(String)) + '</td>';
+      case 'note':
+        return '<td><select class="st">' + Object.keys(STATUS).map(x =>
+          '<option value="' + x + '"' + (n.status === x ? ' selected' : '') + '>' + STATUS[x] + '</option>'
+        ).join('') + '</select></td>';
+      default: return '<td>—</td>';
+    }
+  };
+
+  $('ntable').innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+    '<th style="width:36px;text-align:center"><input type="checkbox" id="chkAllNeeds"' + (allChecked ? ' checked' : '') + ' title="Обрати / зняти всі на цій сторінці"></th>' +
+    activeCols.map(c => '<th>' + esc(c.label) + '</th>').join('') +
+    '<th>Дії</th></tr></thead><tbody>' +
+    (pageItems.length ? pageItems.map(n =>
+      '<tr data-id="' + n.id + '">' +
+        '<td style="text-align:center"><input type="checkbox" class="chk-need" data-id="' + n.id + '"' + (selectedIds.has(String(n.id)) ? ' checked' : '') + '></td>' +
+        activeCols.map(c => renderCell(c.id, n)).join('') +
+        '<td style="white-space:nowrap"><button type="button" class="sv small">Зберегти</button> <button type="button" class="ghost small hist">Історія</button> <button type="button" class="danger dl small">✕</button></td>' +
+      '</tr>'
+    ).join('') : '<tr><td colspan="' + (activeCols.length + 2) + '" class="muted">За вибраними фільтрами потреб не знайдено.</td></tr>') +
+    '</tbody></table></div>' +
+    '<p><b>Разом по відфільтрованих: ' + fmt(list.reduce((a, n) => a + money(n.total_usd), 0)) + ' USD</b> (позицій: ' + list.length +
+    (state.pages > 1 ? ', стор. ' + state.page + '/' + state.pages : '') + ')</p>';
+
+  updateSelectedBadge(list);
+  renderPagination($('needsPager'), state, (p, ps) => {
+    needsPage = p;
+    needsPageSize = ps;
+    renderNeeds();
+  });
+
+  const chkAll = $('chkAllNeeds');
+  if (chkAll) {
+    chkAll.onchange = () => {
+      pageItems.forEach(n => chkAll.checked ? selectedIds.add(String(n.id)) : selectedIds.delete(String(n.id)));
+      renderNeeds();
+    };
+  }
+  $('ntable').querySelectorAll('.chk-need').forEach(cb => {
+    cb.onchange = () => {
+      cb.checked ? selectedIds.add(cb.dataset.id) : selectedIds.delete(cb.dataset.id);
+      updateSelectedBadge(list);
+    };
+  });
+
+  $('ntable').querySelectorAll('tr[data-id]').forEach(tr => {
+    const id = tr.dataset.id;
+    const orig = needs.find(x => String(x.id) === String(id));
+    const dCell = tr.querySelector('.dst-cell'); if (dCell) bindDstCell(dCell);
+    tr.querySelector('.sv').onclick = async () => {
+      const secEl = tr.querySelector('.sec');
+      const dstCell = tr.querySelector('.dst-cell');
+      const stEl = tr.querySelector('.st');
+      const rec = {
+        sector_id: secEl ? (secEl.value || null) : orig.sector_id,
+        destination_ids: dstCell ? JSON.parse(dstCell.dataset.dst || '[]') : (orig.destination_ids || []),
+        status: stEl ? stEl.value : orig.status
+      };
+      const { error } = await sb.from('nl_needs').update(rec).eq('id', id);
+      if (error) { toast(error.message, 'error'); return; }
+      Object.assign(orig, rec);
+      toast('Зміни збережено', 'success');
+    };
+    tr.querySelector('.dl').onclick = async () => {
+      if (!(await confirmAsync('Видалити позицію?'))) return;
+      const { error } = await sb.from('nl_needs').delete().eq('id', id);
+      if (error) { toast(error.message, 'error'); return; }
+      selectedIds.delete(String(id));
+      toast('Позицію видалено', 'success');
+      await loadNeeds();
+    };
+    const histBtn = tr.querySelector('.hist');
+    if (histBtn) histBtn.onclick = () => openHistory(id);
+  });
+}
+
+let historyNeedId = null;
+
+function openHistory(needId) {
+  historyNeedId = needId;
+  const n = needs.find(x => String(x.id) === String(needId));
+  $('historyNeedLabel').textContent = n ? (n.name || needId) : needId;
+  $('historyBody').value = '';
+  $('historyError').hidden = true;
+  openKpiModalEl('historyModal');
+  loadHistory();
+}
+
+function closeHistory() {
+  closeKpiModal();
+  historyNeedId = null;
+}
+
+async function loadHistory() {
+  if (!historyNeedId) return;
+  setStatus($('historyList'), { loading: true });
+  // Prefer RPC; fallback to comments + audit separately
+  let rows = [];
+  try {
+    const rpc = await sb.rpc('nl_need_history', { p_need_id: historyNeedId, p_limit: 80 });
+    if (!rpc.error && Array.isArray(rpc.data)) {
+      rows = rpc.data;
+    } else {
+      const [cRes, aRes] = await Promise.all([
+        sb.from('nl_need_comments').select('*').eq('need_id', historyNeedId).order('created_at', { ascending: false }),
+        sb.from('nl_audit_log').select('*').eq('table_name', 'nl_needs').eq('record_id', String(historyNeedId)).order('changed_at', { ascending: false }).limit(40)
+      ]);
+      if (cRes.data) {
+        rows = rows.concat(cRes.data.map(c => ({
+          kind: 'comment', at: c.created_at, actor: c.author_label || c.author_id || '—', summary: c.body, detail: null
+        })));
+      }
+      if (aRes.data) {
+        rows = rows.concat(aRes.data.map(a => ({
+          kind: 'audit', at: a.changed_at, actor: a.changed_by || '—', summary: a.action + ' · ' + a.table_name,
+          detail: { old: a.old_data, new: a.new_data }
+        })));
+      }
+      rows.sort((a, b) => new Date(b.at) - new Date(a.at));
+    }
+  } catch (e) {
+    setStatus($('historyList'), { error: e.message || 'Не вдалося завантажити історію' });
+    return;
+  }
+
+  if (!rows.length) {
+    setStatus($('historyList'), { empty: 'Записів історії ще немає. Додайте перший коментар.' });
+    return;
+  }
+
+  $('historyList').innerHTML = rows.map(r => {
+    const when = r.at ? new Date(r.at).toLocaleString('uk-UA') : '—';
+    const kindLabel = r.kind === 'comment' ? 'Коментар' : 'Зміна';
+    const kindClass = r.kind === 'comment' ? 'hist-comment' : 'hist-audit';
+    return '<article class="hist-item ' + kindClass + '">' +
+      '<div class="hist-meta"><span class="hist-kind">' + esc(kindLabel) + '</span>' +
+      '<span>' + esc(when) + '</span><span>' + esc(r.actor || '—') + '</span></div>' +
+      '<div class="hist-body">' + esc(r.summary || '') + '</div></article>';
+  }).join('');
+}
+
+async function submitHistoryComment(e) {
+  e.preventDefault();
+  if (!historyNeedId) return;
+  const body = ($('historyBody').value || '').trim();
+  if (!body) return;
+  $('historyError').hidden = true;
+  const authorLabel = (U && U.profile && U.profile.role === 'admin') ? 'Адміністратор' : ((U && U.profile && U.profile.enterprises && U.profile.enterprises.name) || 'Користувач');
+  const { error } = await sb.from('nl_need_comments').insert({
+    need_id: historyNeedId,
+    author_id: U.session.user.id,
+    author_label: authorLabel,
+    body: body
+  });
+  if (error) {
+    $('historyError').textContent = error.message;
+    $('historyError').hidden = false;
+    toast(error.message, 'error');
+    return;
+  }
+  $('historyBody').value = '';
+  toast('Коментар додано', 'success');
+  await loadHistory();
+}
+
+// Bind history modal
+(function bindHistoryModal() {
+  const closeBtn = $('historyClose');
+  if (closeBtn) closeBtn.onclick = closeHistory;
+  const modal = $('historyModal');
+  if (modal) modal.addEventListener('click', e => { if (e.target === modal) closeHistory(); });
+  const form = $('historyForm');
+  if (form) form.onsubmit = submitHistoryComment;
+  const refresh = $('historyRefresh');
+  if (refresh) refresh.onclick = loadHistory;
+})();
+
+async function applyBatchDestination() {
+  let destId = $('batchDestSelect').value;
+  if (destId === '__new') { const d = await createDestinationPrompt(); destId = d ? String(d.id) : ''; $('batchDestSelect').value = destId; }
+  if (!destId) return toast('Оберіть напрям («Куди подавали») зі списку.', 'warn');
+  const targets = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
+  if (!targets.length) return toast('Позначте галочками хоча б одну потребу.', 'warn');
+
+  for (const n of targets) {
+    const next = Array.from(new Set([...(n.destination_ids || []).map(String), String(destId)]));
+    const { error } = await sb.from('nl_needs').update({ destination_ids: next }).eq('id', n.id);
+    if (error) { toast(error.message, 'error'); return; }
+    n.destination_ids = next;
+  }
+  toast('Напрям призначено обраним (' + targets.length + ')', 'success');
+  renderNeeds();
+}
+
+async function clearBatchDestination() {
+  const targets = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
+  if (!targets.length) return toast('Позначте галочками позиції, у яких потрібно очистити поле «Куди подавали».', 'warn');
+  for (const n of targets) {
+    const { error } = await sb.from('nl_needs').update({ destination_ids: [] }).eq('id', n.id);
+    if (error) { toast(error.message, 'error'); return; }
+    n.destination_ids = [];
+  }
+  toast('Поле «Куди подавали» очищено', 'success');
+  renderNeeds();
+}
+
+async function exportSelectedNeeds(format) {
+  const chosen = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
+  if (!chosen.length) return toast('Позначте галочками хоча б одну потребу для завантаження.', 'warn');
+
+  const enMap = Object.fromEntries(ents.map(x => [String(x.id), x.name]));
+  const secMap = Object.fromEntries(secs.map(x => [String(x.id), sectorFullName(x, 'uk')]));
+  const dstMap = Object.fromEntries(dsts.map(x => [String(x.id), x.name]));
+
+  const headers = ['№', 'Підприємство', 'Сектор', 'Найменування (UA)', 'Найменування (EN)', 'Характеристики (UA)', 'Характеристики (EN)', 'Кількість', 'Од. виміру', 'Ціна одиниці, USD', 'Сукупна вартість, USD', 'Терміновість', 'Країна виробник', 'Виробники', 'Тривалість', 'Виконавець', 'Контактна особа', 'Обґрунтування (UA)', 'Обґрунтування (EN)', 'Куди подавали'];
+  const rows = chosen.map((n, idx) => [
+    idx + 1,
+    enMap[String(n.enterprise_id)] || '',
+    secMap[String(n.sector_id)] || '',
+    n.name || '',
+    n.name_en || '',
+    n.specs || '',
+    n.specs_en || '',
+    Number(n.quantity || 0),
+    n.unit || '',
+    Number(n.unit_price_usd || 0),
+    Number(n.total_usd || 0),
+    n.urgency || '',
+    n.origin_country || '',
+    n.manufacturers || '',
+    n.implementation_duration || '',
+    n.executor || '',
+    n.contact_person || '',
+    n.justification || '',
+    n.justification_en || '',
+    (n.destination_ids || []).map(id => dstMap[String(id)] || '').filter(Boolean).join('; ')
+  ]);
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  if (format === 'xlsx') {
+    if (typeof ExcelJS !== 'undefined') {
+      try {
+        const wb = new ExcelJS.Workbook();
+        wb.creator = 'NeedsList';
+        wb.created = new Date();
+        const ws = wb.addWorksheet('NeedsList', { views: [{ state: 'frozen', ySplit: 2 }] });
+        const widths = [6, 22, 18, 28, 28, 28, 28, 10, 10, 14, 16, 12, 14, 18, 16, 22, 22, 28, 28, 22];
+        ws.columns = widths.map(w => ({ width: w }));
+        ws.mergeCells(1, 1, 1, headers.length);
+        const title = ws.getCell(1, 1);
+        title.value = 'Міністерство з відновлення, інфраструктури та транспорту України — Реєстр потреб (NeedsList)';
+        title.font = { name: 'Times New Roman', size: 12, bold: true, color: { argb: 'FF0B3A6F' } };
+        title.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        ws.getRow(1).height = 28;
+        const hr = ws.getRow(2);
+        headers.forEach((h, i) => {
+          const cell = hr.getCell(i + 1);
+          cell.value = h;
+          cell.font = { name: 'Times New Roman', size: 10, bold: true, color: { argb: 'FFFFFFFF' } };
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0B3A6F' } };
+          cell.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+          cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+        });
+        hr.height = 32;
+        rows.forEach(vals => {
+          const r = ws.addRow(vals);
+          r.eachCell((cell, col) => {
+            cell.font = { name: 'Times New Roman', size: 9 };
+            cell.border = { top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' } };
+            cell.alignment = { vertical: 'middle', wrapText: true, horizontal: [1, 8, 9, 10, 11].includes(col) ? 'center' : 'left' };
+            if ([10, 11].includes(col) && typeof cell.value === 'number') cell.numFmt = '#,##0.00';
+          });
+        });
+        ws.autoFilter = { from: { row: 2, column: 1 }, to: { row: 2 + rows.length, column: headers.length } };
+        ws.pageSetup = { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
+        ws.headerFooter = { oddFooter: '&CСторінка &P з &N · NeedsList' };
+        const buf = await wb.xlsx.writeBuffer();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        a.download = 'NeedsList_selected_' + stamp + '.xlsx';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+        toast('Excel сформовано (ExcelJS)', 'success');
+        return;
+      } catch (err) {
+        console.warn('ExcelJS failed, fallback SheetJS', err);
+      }
+    }
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    ws['!autofilter'] = { ref: 'A1:Q' + (rows.length + 1) };
+    XLSX.utils.book_append_sheet(wb, ws, 'NeedsList');
+    XLSX.writeFile(wb, 'NeedsList_selected_' + stamp + '.xlsx');
+    toast('Excel сформовано', 'success');
+  } else {
+    const csv = '\ufeff' + [headers, ...rows].map(r => r.map(c => '"' + String(c ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'NeedsList_selected_' + stamp + '.csv';
+    a.click();
+  }
+}
+
+
+
+function closeKpiModal(){
+  const m=document.getElementById('kpiModal')||document.getElementById('historyModal');
+  if(!m)return;
+  m.classList.remove('is-open');
+  const finish=()=>{
+    if(m.classList.contains('is-open'))return;
+    m.hidden=true;m.setAttribute('hidden','');m.style.display='none';
+    document.body.classList.remove('modal-open');
+  };
+  const onEnd=e=>{if(e.target!==m)return;m.removeEventListener('transitionend',onEnd);finish();};
+  m.addEventListener('transitionend',onEnd);
+  setTimeout(finish,280);
+}
+function openKpiModalEl(id){
+  const m=document.getElementById(id||'kpiModal');
+  if(!m)return;
+  m.hidden=false;m.removeAttribute('hidden');m.style.display='flex';
+  document.body.classList.add('modal-open');
+  void m.offsetWidth;
+  requestAnimationFrame(()=>m.classList.add('is-open'));
+}
+document.addEventListener('click',function(e){
+  const t=e.target;
+  if(!t)return;
+  if(t.id==='kpiModalClose'||(t.closest&&t.closest('#kpiModalClose'))){
+    e.preventDefault();e.stopPropagation();closeKpiModal();return;
+  }
+  if(t.id==='kpiModal'){closeKpiModal();}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    const m=document.getElementById('kpiModal');
+    if(m&&!m.hidden)closeKpiModal();
+  }
+});
+
+function openKpiModal(kind, ns, es, secs) {
+  const modal = $('kpiModal'), title = $('kpiModalTitle'), body = $('kpiModalBody');
+  if (!modal) return;
+  let list = ns, h = 'Усі позиції';
+  if (kind === 'en') { list = ns.filter(n => n.name_en && n.name_en.trim()); h = 'Позиції з EN-назвою'; }
+  else if (kind === 'unsub') { list = ns.filter(n => !(n.destination_ids && n.destination_ids.length)); h = 'Не подавалися'; }
+  else if (kind === 'ents') {
+    const map = {};
+    ns.forEach(n => { const id = String(n.enterprise_id); if (!map[id]) map[id] = { c: 0, s: 0 }; map[id].c++; map[id].s += +n.total_usd || 0; });
+    title.textContent = 'Активні підприємства';
+    body.innerHTML = '<table><thead><tr><th>Підприємство</th><th>Позицій</th><th class="r">Сума USD</th></tr></thead><tbody>' +
+      es.filter(e => map[String(e.id)]).map(e => {
+        const a = map[String(e.id)];
+        return '<tr><td>' + esc(e.name) + '</td><td>' + a.c + '</td><td class="r">' + fmt(a.s) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+    openKpiModalEl(); return;
+  } else if (kind === 'value') { h = 'Позиції за вартістю'; list = [...ns].sort((a,b) => (+b.total_usd||0) - (+a.total_usd||0)); }
+  title.textContent = h + ' (' + list.length + ')';
+  const secMap = Object.fromEntries((secs||[]).map(s => [String(s.id), sectorFullName(s, 'uk')]));
+  const entMap = Object.fromEntries((es||[]).map(e => [String(e.id), e.name]));
+  body.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Назва UA</th><th>Підприємство</th><th>Сектор</th><th class="r">USD</th></tr></thead><tbody>' +
+    list.slice(0, 200).map(n => '<tr><td>' + esc(n.name_ua || n.name || '—') + '</td><td>' + esc(entMap[String(n.enterprise_id)] || '—') + '</td><td>' + esc(secMap[String(n.sector_id)] || '—') + '</td><td class="r">' + fmt(+n.total_usd||0) + '</td></tr>').join('') +
+    '</tbody></table></div>' + (list.length > 200 ? '<p class="muted">Показано перші 200 з ' + list.length + '</p>' : '');
+  openKpiModalEl();
+}
+
+let calDate = new Date();
+function renderCalendar() {
+  const grid = $('calGrid'), title = $('calTitle');
+  if (!grid) return;
+  const y = calDate.getFullYear(), m = calDate.getMonth();
+  title.textContent = calDate.toLocaleDateString('uk-UA', { month: 'long', year: 'numeric' });
+  const first = new Date(y, m, 1), start = new Date(first);
+  start.setDate(1 - ((first.getDay() + 6) % 7));
+  const days = ['Пн','Вт','Ср','Чт','Пт','Сб','Нд'];
+  let html = '<div class="cal-head" style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:6px">' + days.map(d => '<div style="text-align:center;font-weight:600;font-size:.85rem">' + d + '</div>').join('') + '</div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  const today = new Date(); today.setHours(0,0,0,0);
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i);
+    const inMonth = d.getMonth() === m;
+    const isToday = d.getTime() === today.getTime();
+    const iso = d.toISOString().slice(0,10);
+    html += '<div class="cal-cell" data-date="' + iso + '" style="min-height:64px;border:1px solid #e2e8f0;border-radius:8px;padding:6px;background:' + (isToday ? '#e0f2fe' : inMonth ? '#fff' : '#f8fafc') + ';cursor:pointer"><div style="font-size:.8rem;font-weight:' + (isToday?700:500) + ';color:' + (inMonth?'#0a2540':'#94a3b8') + '">' + d.getDate() + '</div><div class="cal-ev" style="font-size:.7rem;color:#475569"></div></div>';
+  }
+  html += '</div>';
+  grid.innerHTML = html;
+  // sample events from needs deadlines if any
+  const evBox = $('calEvents');
+  if (evBox) {
+    evBox.innerHTML = '<h3>Події / дедлайни</h3><p class="muted">Клікніть дату, щоб додати нотатку планування (зберігається локально).</p><ul id="calEventList"></ul>';
+  }
+  grid.querySelectorAll('.cal-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      const note = prompt('Нотатка планування на ' + cell.dataset.date + ':', localStorage.getItem('nl_cal_' + cell.dataset.date) || '');
+      if (note !== null) {
+        if (note.trim()) localStorage.setItem('nl_cal_' + cell.dataset.date, note.trim());
+        else localStorage.removeItem('nl_cal_' + cell.dataset.date);
+        renderCalNotes();
+      }
+    });
+  });
+  renderCalNotes();
+}
+function renderCalNotes() {
+  const list = $('calEventList');
+  if (!list) return;
+  const keys = Object.keys(localStorage).filter(k => k.startsWith('nl_cal_')).sort();
+  list.innerHTML = keys.length ? keys.map(k => {
+    const d = k.replace('nl_cal_', '');
+    return '<li><b>' + d + '</b>: ' + esc(localStorage.getItem(k)) + ' <button type="button" class="ghost" data-del="' + d + '">✕</button></li>';
+  }).join('') : '<li class="muted">Немає запланованих нотаток</li>';
+  list.querySelectorAll('[data-del]').forEach(btn => btn.addEventListener('click', () => { localStorage.removeItem('nl_cal_' + btn.dataset.del); renderCalNotes(); }));
+}
+
+
+async function loadEnt() {
+  await loadRefs();
+  const { data } = await sb.from('nl_needs').select('enterprise_id,total_usd');
+  const { data: pr } = await sb.from('nl_profiles').select('enterprise_id').eq('role', 'enterprise');
+  const has = new Set((pr || []).map(p => String(p.enterprise_id))), agg = {};
+  (data || []).forEach(n => { const k = String(n.enterprise_id); const a = agg[k] ??= { c: 0, s: 0 }; a.c++; a.s += +n.total_usd; });
+  $('stats').innerHTML = `<table><thead><tr><th>Підприємство</th><th>Код</th><th>Обліковий запис</th><th>Позицій</th><th class="r">Сума, USD</th></tr></thead><tbody>` +
+    ents.map(e => {
+      const a = agg[String(e.id)] || { c: 0, s: 0 };
+      return `<tr><td>${esc(e.name)}</td><td>${esc(e.code)}</td><td>${has.has(String(e.id)) ? 'є' : '<span class="err">немає</span>'}</td><td>${a.c}</td><td class="r">${fmt(a.s)}</td></tr>`;
+    }).join('') +
+    `</tbody><tfoot><tr><th colspan="3">Разом</th><th>${Object.values(agg).reduce((x, a) => x + a.c, 0)}</th><th class="r">${fmt(Object.values(agg).reduce((x, a) => x + a.s, 0))}</th></tr></tfoot></table>`;
+  await crud('nl_enterprises', [['code', 'Код'], ['name', 'Назва'], ['name_en', 'Назва англійською']], $('entcrud'));
+}
+
+async function loadDir() {
+  await crud('nl_sectors', [['code', 'Код (для системи)'], ['name_ua', 'Повна назва (UA)'], ['name_en', 'Повна назва (EN)']], $('sec'));
+  await crud('nl_destinations', [['name', 'Назва'], ['requirements', 'Вимоги до подання']], $('dst'));
+}
+</script></body></html>

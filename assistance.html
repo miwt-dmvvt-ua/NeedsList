@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Міжнародна допомога — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css"><meta name="theme-color" content="#0a2540"><script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+</head><body>
+<header id="top"></header>
+<main class="assistance-main">
+ <div class="dash-head"><div><h2>Координація міжнародної допомоги</h2><p class="muted">Єдиний облік донорських зобов’язань, надходжень, витрат і забезпечення потреб</p></div><div class="portfolio-actions"><button type="button" id="addAssistance">＋ Додати допомогу</button><button type="button" id="exportAssistance" class="ghost">Експорт реєстру CSV</button><button type="button" id="exportReport" class="ghost">Звіт за період CSV</button></div></div>
+ <div id="assistanceAlert" aria-live="polite"></div>
+ <section id="assistanceKpis" class="portfolio-kpis"><div class="card muted">Завантаження даних…</div></section>
+ <section class="card assistance-filters">
+  <label>Пошук<input id="aq" placeholder="Назва, донор, угода, підприємство"></label>
+  <label>Донор<input id="adonor" placeholder="Усі донори"></label>
+  <label>Статус<select id="astatus"><option value="">Усі статуси</option><option>Планується</option><option>Заявлено</option><option>Зобов’язання підтверджено</option><option>У процесі надходження</option><option>Частково отримано</option><option>Отримано</option><option>Реалізується</option><option>Завершено</option><option>Скасовано</option></select></label>
+  <label>Рік транзакції<input id="ayear" type="number" min="2000" max="2100" placeholder="Усі роки"></label>
+  <button type="button" id="clearAssistanceFilters" class="ghost">Скинути</button>
+ </section>
+ <section class="card assistance-table-card"><div class="section-heading"><h3>Реєстр міжнародної допомоги</h3><span id="assistanceCount" class="muted"></span></div><div class="table-scroll"><table class="portfolio-table assistance-table"><thead><tr><th>Допомога / угода</th><th>Донор</th><th>Проєкт / потреба</th><th>Статус</th><th class="num">Зобов’язання, USD</th><th class="num">Надійшло, USD</th><th class="num">Витрачено, USD</th><th></th></tr></thead><tbody id="assistanceRows"><tr><td colspan="8" class="muted">Завантаження…</td></tr></tbody></table></div></section>
+ <section class="assistance-lower">
+  <article class="card"><h3>Контроль фінансових залишків</h3><div id="balanceSummary"></div><p class="muted small-note">Невикористаний залишок розраховується як надходження мінус зареєстровані витрати та повернення. Для негрошової допомоги передача обладнання відображається окремо.</p></article>
+  <article class="card"><h3>Контроль зіставлення потреб</h3><div id="needWarnings"></div><p class="muted small-note">Перевірка виявляє можливе перевищення сумарного розподілу допомоги над поточною вартістю потреби. Співфінансування може бути правомірним; попередження потребує перевірки документів, а не означає автоматичне дублювання.</p></article>
+ </section>
+ <section class="card assistance-table-card"><div class="section-heading"><div><h3>Операції та підтвердження</h3><p class="muted">Оберіть запис у реєстрі, щоб переглянути фінансові операції</p></div><button type="button" id="addTransaction" disabled>＋ Додати операцію</button></div><div id="selectedAssistance" class="muted">Запис не обрано.</div><div class="table-scroll"><table class="portfolio-table assistance-table"><thead><tr><th>Дата</th><th>Тип операції</th><th>Документ / референс</th><th class="num">Сума, валюта</th><th class="num">Еквівалент, USD</th><th>Підтвердження</th><th></th></tr></thead><tbody id="transactionRows"><tr><td colspan="7" class="muted">Оберіть запис допомоги.</td></tr></tbody></table></div></section>
+ <p class="muted portfolio-footnote">Реєстр є внутрішнім інструментом обліку та координації. Внесені суми не є самостійним доказом донорського зобов’язання, банківського надходження, поставки чи прийняття витрат. Кожна операція має мати документальне підтвердження.</p>
+</main>
+<div id="assistanceModal" class="modal-backdrop" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="assistanceModalTitle"><div class="modal-head"><h2 id="assistanceModalTitle">Нова допомога</h2><button id="closeAssistanceModal" class="ghost" aria-label="Закрити">✕</button></div>
+<form id="assistanceForm"><input id="assistanceId" type="hidden"><div class="portfolio-form-grid">
+<label class="wide">Назва пакета допомоги / позиції *<input id="aTitle" required maxlength="240"></label>
+<label>Донор / партнер *<input id="aDonor" required maxlength="180"></label><label>Програма / механізм<input id="aProgram" maxlength="180"></label>
+<label>Номер угоди / гранту<input id="aAgreement" maxlength="140"></label><label>Код допомоги<input id="aCode" maxlength="80"></label>
+<label>Тип допомоги<select id="aType"><option>Грант</option><option>Технічна допомога</option><option>Обладнання / in-kind</option><option>Позика</option><option>Інше</option></select></label>
+<label>Статус<select id="aStatus"><option>Планується</option><option>Заявлено</option><option>Зобов’язання підтверджено</option><option>У процесі надходження</option><option>Частково отримано</option><option>Отримано</option><option>Реалізується</option><option>Завершено</option><option>Скасовано</option></select></label>
+<label>Пов’язаний проєкт<select id="aProject"><option value="">Не прив’язано</option></select></label><label>Підприємство-бенефіціар<select id="aEnterprise"><option value="">Не визначено</option></select></label>
+<label class="wide">Потреба з реєстру<select id="aNeed"><option value="">Не прив’язано</option></select></label>
+<label>Виділено / розподілено, USD<input id="aAllocated" type="number" min="0" step="0.01" value="0"></label><label>Підтверджене зобов’язання, USD<input id="aCommitted" type="number" min="0" step="0.01" value="0"></label>
+<label>Валюта первинного обліку<input id="aCurrency" maxlength="3" value="USD"></label><label>Відповідальний<input id="aResponsible" maxlength="180"></label>
+<label>Початок<input id="aStart" type="date"></label><label>Завершення<input id="aEnd" type="date"></label>
+<label class="wide">Посилання на угоду / підтвердні документи<input id="aEvidence" type="url" placeholder="https://…"></label><label class="wide">Примітки<textarea id="aNotes" rows="2"></textarea></label>
+</div><div id="assistanceFormError" class="proposal-errors" hidden></div><div class="modal-actions"><button type="button" id="cancelAssistance" class="ghost">Скасувати</button><button type="submit">Зберегти</button></div></form></section></div>
+<div id="transactionModal" class="modal-backdrop" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="transactionModalTitle"><div class="modal-head"><h2 id="transactionModalTitle">Нова операція</h2><button id="closeTransactionModal" class="ghost">✕</button></div>
+<form id="transactionForm"><div class="portfolio-form-grid">
+<label>Тип операції *<select id="tType"><option>Зобов’язання</option><option>Надходження коштів</option><option>Витрати</option><option>Передача обладнання / послуги</option><option>Повернення коштів</option></select></label>
+<label>Дата *<input id="tDate" type="date" required></label><label>Сума в первинній валюті *<input id="tAmount" type="number" min="0" step="0.01" required></label><label>Валюта *<input id="tCurrency" maxlength="3" value="USD" required></label>
+<label>Еквівалент у USD *<input id="tUsd" type="number" min="0" step="0.01" required></label><label>Курс перерахунку<input id="tRate" type="number" min="0" step="0.00000001"></label>
+<label>Номер документа<input id="tReference" maxlength="140"></label><label>Посилання на підтвердження<input id="tEvidence" type="url" placeholder="https://…"></label><label class="wide">Примітки<textarea id="tNotes" rows="2"></textarea></label>
+</div><div id="transactionFormError" class="proposal-errors" hidden></div><div class="modal-actions"><button type="button" id="cancelTransaction" class="ghost">Скасувати</button><button type="submit">Зберегти операцію</button></div></form></section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let user, records=[], transactions=[], projects=[], enterprises=[], needs=[], selectedId=null;
+const $v=id=>document.getElementById(id), val=id=>$v(id).value.trim(), num=x=>Number(x||0), fmtUsd=x=>num(x).toLocaleString('uk-UA',{minimumFractionDigits:2,maximumFractionDigits:2}), dateFmt=x=>x?new Date(x+'T00:00:00').toLocaleDateString('uk-UA'):'—';
+const today=()=>new Date().toISOString().slice(0,10), escUrl=x=>/^https:\/\//i.test(x||'')?x:'';
+(async()=>{user=await requireUser('admin');if(!user)return;topbar(user);bind();await loadAll();})();
+function bind(){
+ const on=(id,ev,fn)=>{const el=$v(id);if(!el){console.warn('Missing #'+id);return;} el.addEventListener(ev,fn);};
+ on('addAssistance','click',()=>openAssistance());
+ on('closeAssistanceModal','click',closeAssistance);
+ on('cancelAssistance','click',closeAssistance);
+ on('assistanceModal','click',e=>{if(e.target===$v('assistanceModal'))closeAssistance();});
+ on('assistanceForm','submit',saveAssistance);
+ on('closeTransactionModal','click',closeTransaction);
+ on('cancelTransaction','click',closeTransaction);
+ on('transactionModal','click',e=>{if(e.target===$v('transactionModal'))closeTransaction();});
+ on('transactionForm','submit',saveTransaction);
+ on('addTransaction','click',()=>{if(!selectedId){if(!records.length){toast('Операції додаються до запису допомоги — спершу створіть запис.','warn');openAssistance();}else toast('Оберіть запис у реєстрі (кнопка «Операції»).','warn');return;}openTransaction();});
+ ['aq','adonor','astatus','ayear'].forEach(id=>on(id,'input',render));
+ on('clearAssistanceFilters','click',()=>{['aq','adonor','astatus','ayear'].forEach(id=>{if($v(id))$v(id).value='';});render();});
+ on('aNeed','change',()=>{const n=needs.find(x=>String(x.id)===val('aNeed'));if(n){$v('aEnterprise').value=n.enterprise_id||'';if(!$v('aAllocated').value||num(val('aAllocated'))===0)$v('aAllocated').value=num(n.total_usd).toFixed(2);}});
+ on('exportAssistance','click',exportRegister);
+ on('exportReport','click',exportPeriodReport);
+}
+async function loadAll(){
+ $v('assistanceAlert').innerHTML='<p class="muted">Завантаження реєстру…</p>';
+ const [r,t,p,e,n]=await Promise.all([sb.from('nl_assistance_records').select('*').order('updated_at',{ascending:false}),sb.from('nl_assistance_transactions').select('*').order('transaction_date',{ascending:false}),sb.from('nl_projects').select('id,title,donor').order('title'),sb.from('nl_enterprises').select('id,name').order('name'),sb.from('nl_needs').select('id,name,name_en,enterprise_id,total_usd,quantity,unit,status').order('created_at',{ascending:false})]);
+ const failed=[r,t,p,e,n].find(x=>x.error);if(failed){$v('assistanceAlert').innerHTML=`<div class="proposal-errors"><b>Не вдалося завантажити модуль.</b><br>${esc(failed.error.message)}<p>Переконайтеся, що виконано <code>sql/needslist_full.sql</code> і що роль має доступ адміністратора.</p></div>`;return;}
+ records=r.data||[];transactions=t.data||[];projects=p.data||[];enterprises=e.data||[];needs=n.data||[];fillSelects();$v('assistanceAlert').innerHTML='';if(selectedId&&!records.some(x=>x.id===selectedId))selectedId=null;if(!selectedId&&records.length)selectedId=records[0].id;render();renderTransactions();
+}
+function fillSelects(){const opts=(arr,label)=>'<option value="">Не прив’язано</option>'+arr.map(x=>`<option value="${x.id}">${esc(label(x))}</option>`).join('');$v('aProject').innerHTML=opts(projects,x=>x.title+' — '+x.donor);$v('aEnterprise').innerHTML=opts(enterprises,x=>x.name);$v('aNeed').innerHTML=opts(needs,x=>(x.name||x.name_en||'Потреба')+' · '+fmtUsd(x.total_usd)+' USD');}
+function txTotals(id){const xs=transactions.filter(t=>t.assistance_id===id),sum=type=>xs.filter(t=>t.transaction_type===type).reduce((a,t)=>a+num(t.amount_usd),0);return {commit:sum('Зобов’язання'),received:sum('Надходження коштів'),spent:sum('Витрати'),delivered:sum('Передача обладнання / послуги'),returned:sum('Повернення коштів'),items:xs};}
+function filtered(){const q=val('aq').toLowerCase(),d=val('adonor').toLowerCase(),s=val('astatus'),y=val('ayear');return records.filter(r=>{const p=projects.find(x=>x.id===r.project_id),n=needs.find(x=>x.id===r.need_id),e=enterprises.find(x=>x.id===r.enterprise_id),tx=transactions.filter(t=>t.assistance_id===r.id);return (!q||[r.title,r.donor,r.agreement_ref,r.assistance_code,p?.title,n?.name,e?.name].some(x=>String(x||'').toLowerCase().includes(q)))&&(!d||r.donor.toLowerCase().includes(d))&&(!s||r.status===s)&&(!y||tx.some(t=>String(t.transaction_date).slice(0,4)===y));});}
+function render(){const list=filtered(),all=records.map(r=>({r,...txTotals(r.id)})),sum=k=>all.reduce((a,x)=>a+x[k],0),received=sum('received'),spent=sum('spent'),committed=records.reduce((a,r)=>a+num(r.committed_usd),0)+sum('commit'),allocated=records.reduce((a,r)=>a+num(r.allocated_usd),0),remaining=received-spent-sum('returned');
+  $v('assistanceKpis').innerHTML=`<article class="portfolio-kpi kpi-click" data-kpi="all" tabindex="0" role="button"><span>Пакетів допомоги</span><b>${records.length}</b><small>${new Set(records.map(x=>x.donor)).size} донорів / партнерів</small></article><article class="portfolio-kpi kpi-click" data-kpi="allocated" tabindex="0" role="button"><span>Розподілено на потреби</span><b>${fmtUsd(allocated)} USD</b><small>За реєстром допомоги</small></article><article class="portfolio-kpi kpi-click" data-kpi="committed" tabindex="0" role="button"><span>Зобов’язання</span><b>${fmtUsd(committed)} USD</b><small>Поля записів + транзакції</small></article><article class="portfolio-kpi kpi-click" data-kpi="received" tabindex="0" role="button"><span>Фактично надійшло</span><b>${fmtUsd(received)} USD</b><small>За внесеними операціями</small></article><article class="portfolio-kpi kpi-click" data-kpi="spent" tabindex="0" role="button"><span>Витрачено</span><b>${fmtUsd(spent)} USD</b><small>За внесеними операціями</small></article><article class="portfolio-kpi kpi-click" data-kpi="remaining" tabindex="0" role="button"><span>Розрахунковий залишок</span><b>${fmtUsd(remaining)} USD</b><small>Надходження − витрати − повернення</small></article>`;
+ window._assistSnap={records,transactions,projects,enterprises,needs,all};
+ $v('assistanceKpis').querySelectorAll('.kpi-click').forEach(el=>{el.onclick=()=>openAssistKpi(el.dataset.kpi);});
+ $v('assistanceCount').textContent=`${list.length} із ${records.length}`;$v('assistanceRows').innerHTML=list.length?list.map(r=>{const z=txTotals(r.id),p=projects.find(x=>x.id===r.project_id),n=needs.find(x=>x.id===r.need_id),e=enterprises.find(x=>x.id===r.enterprise_id);return `<tr class="${selectedId===r.id?'selected-row':''}"><td><b>${esc(r.title)}</b><br><small>${esc(r.assistance_code||r.agreement_ref||'Без референсу')} · ${esc(r.assistance_type)}</small></td><td>${esc(r.donor)}<br><small>${esc(r.donor_program||'')}</small></td><td>${p?esc(p.title):'—'}<br><small>${n?esc(n.name||n.name_en||'Потреба'):e?esc(e.name):''}</small></td><td><span class="project-status ${['Отримано','Завершено'].includes(r.status)?'good':['Скасовано'].includes(r.status)?'bad':['Зобов’язання підтверджено','У процесі надходження','Частково отримано'].includes(r.status)?'info':'warn'}">${esc(r.status)}</span></td><td class="num">${fmtUsd(z.commit||num(r.committed_usd))}</td><td class="num">${fmtUsd(z.received)}</td><td class="num">${fmtUsd(z.spent)}</td><td><button class="small ghost" data-select="${r.id}">Операції</button> <button class="small ghost" data-edit="${r.id}">Змінити</button> <button class="small ghost danger" data-del-assistance="${r.id}">Видалити</button></td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Записів за заданими умовами немає.</td></tr>';
+ $v('assistanceRows').querySelectorAll('[data-select]').forEach(b=>b.onclick=()=>{selectedId=b.dataset.select;render();renderTransactions()});$v('assistanceRows').querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openAssistance(records.find(x=>x.id===b.dataset.edit)));$v('assistanceRows').querySelectorAll('[data-del-assistance]').forEach(b=>b.onclick=()=>deleteAssistance(b.dataset.delAssistance));
+ $v('balanceSummary').innerHTML=`<div class="finance-row"><div><span>Надходження коштів</span><b>${fmtUsd(received)} USD</b></div></div><div class="finance-row"><div><span>Витрати</span><b>${fmtUsd(spent)} USD</b></div></div><div class="finance-row"><div><span>Повернення</span><b>${fmtUsd(sum('returned'))} USD</b></div></div><div class="finance-row"><div><span>Невикористаний розрахунковий залишок</span><b>${fmtUsd(remaining)} USD</b></div></div><div class="finance-row"><div><span>Передано обладнання / послуг</span><b>${fmtUsd(sum('delivered'))} USD</b></div></div>`;
+ renderNeedWarnings();
+}
+function renderNeedWarnings(){const grouped=new Map();records.filter(r=>r.need_id).forEach(r=>{const a=grouped.get(r.need_id)||[];a.push(r);grouped.set(r.need_id,a)});const warnings=[];grouped.forEach((arr,id)=>{const need=needs.find(n=>n.id===id);if(!need)return;const allocation=arr.reduce((s,r)=>s+num(r.allocated_usd),0);if(allocation>num(need.total_usd)+0.01)warnings.push({need,arr,allocation,excess:allocation-num(need.total_usd)});if(arr.length>1)warnings.push({need,arr,allocation,duplicate:true});});$v('needWarnings').innerHTML=warnings.length?warnings.map(w=>`<div class="portfolio-alert ${w.excess>0?'bad':'warn'}"><b>${esc(w.need.name||w.need.name_en||'Потреба')}</b><span>${w.duplicate?'Кілька записів допомоги пов’язано з однією потребою. ':''}${w.excess>0?'Сумарний розподіл перевищує заявлену вартість на '+fmtUsd(w.excess)+' USD.':'Перевірте, чи записи відображають узгоджене співфінансування.'}</span><small>${w.arr.map(x=>esc(x.donor)).join(' · ')}</small></div>`).join(''):'<p class="muted">Автоматичних попереджень за пов’язаними потребами не виявлено.</p>';}
+function renderTransactions(){const r=records.find(x=>x.id===selectedId);$v('addTransaction').disabled=false;$v('addTransaction').title=r?'':'Спочатку оберіть запис допомоги';$v('selectedAssistance').textContent=r?`${r.title} · ${r.donor} · ${r.agreement_ref||'Без номера угоди'}`:'Запис не обрано.';const xs=transactions.filter(t=>t.assistance_id===selectedId);$v('transactionRows').innerHTML=xs.length?xs.map(t=>`<tr><td>${dateFmt(t.transaction_date)}</td><td>${esc(t.transaction_type)}</td><td>${esc(t.reference_no||'—')}</td><td class="num">${fmtUsd(t.amount)} ${esc(t.currency)}</td><td class="num">${fmtUsd(t.amount_usd)}</td><td>${escUrl(t.evidence_url)?`<a href="${esc(escUrl(t.evidence_url))}" target="_blank" rel="noopener noreferrer">Документ</a>`:'—'}</td><td><button class="small ghost danger" data-del-tx="${t.id}">Видалити</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">Операцій ще немає.</td></tr>';$v('transactionRows').querySelectorAll('[data-del-tx]').forEach(b=>b.onclick=()=>deleteTransaction(b.dataset.delTx));}
+function openAssistance(r=null){$v('assistanceForm').reset();$v('assistanceId').value=r?.id||'';const map={title:'aTitle',donor:'aDonor',donor_program:'aProgram',agreement_ref:'aAgreement',assistance_code:'aCode',assistance_type:'aType',status:'aStatus',project_id:'aProject',enterprise_id:'aEnterprise',need_id:'aNeed',allocated_usd:'aAllocated',committed_usd:'aCommitted',currency:'aCurrency',responsible:'aResponsible',start_date:'aStart',end_date:'aEnd',evidence_url:'aEvidence',notes:'aNotes'};Object.entries(map).forEach(([k,id])=>$v(id).value=r?.[k]??(k==='aAllocated'||k==='aCommitted'?'0':k==='aCurrency'?'USD':''));$v('assistanceModalTitle').textContent=r?'Редагувати запис допомоги':'Нова допомога';$v('assistanceFormError').hidden=true;$v('assistanceModal').hidden=false;$v('assistanceModal').style.display='flex';document.body.classList.add('modal-open');}
+function closeAssistance(){$v('assistanceModal').hidden=true;$v('assistanceModal').style.display='none';document.body.classList.remove('modal-open')}
+async function saveAssistance(e){e.preventDefault();const rec={title:val('aTitle'),donor:val('aDonor'),donor_program:val('aProgram')||null,agreement_ref:val('aAgreement')||null,assistance_code:val('aCode')||null,assistance_type:val('aType'),status:val('aStatus'),project_id:val('aProject')||null,enterprise_id:val('aEnterprise')||null,need_id:val('aNeed')||null,allocated_usd:num(val('aAllocated')),committed_usd:num(val('aCommitted')),currency:val('aCurrency').toUpperCase()||'USD',responsible:val('aResponsible')||null,start_date:val('aStart')||null,end_date:val('aEnd')||null,evidence_url:val('aEvidence')||null,notes:val('aNotes')||null};const errors=[];if(!rec.title||!rec.donor)errors.push('Назва та донор є обов’язковими.');if(!/^[A-Z]{3}$/.test(rec.currency))errors.push('Валюта має бути трилітерним кодом, наприклад USD або EUR.');if([rec.allocated_usd,rec.committed_usd].some(x=>!Number.isFinite(x)||x<0))errors.push('Фінансові суми мають бути невід’ємними.');if(rec.start_date&&rec.end_date&&rec.end_date<rec.start_date)errors.push('Дата завершення передує даті початку.');if(errors.length){$v('assistanceFormError').innerHTML='<b>Перевірте дані:</b><ul>'+errors.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';$v('assistanceFormError').hidden=false;return;}const id=$v('assistanceId').value;let result;if(id)result=await dataUpdate('nl_assistance_records',id,rec);else result=await dataInsert('nl_assistance_records',{...rec,created_by:user.session.user.id});if(result.error){$v('assistanceFormError').textContent='Не вдалося зберегти: '+(result.error.message||result.error);$v('assistanceFormError').hidden=false;return;}if(result.source==='local')toast('Збережено локально (хмарна таблиця недоступна)','warn');else toast('Запис допомоги збережено','success');closeAssistance();await loadAll();}
+function openTransaction(){$v('transactionForm').reset();$v('tDate').value=today();$v('tCurrency').value=records.find(r=>r.id===selectedId)?.currency||'USD';$v('tUsd').value='';$v('transactionFormError').hidden=true;$v('transactionModal').hidden=false;$v('transactionModal').style.display='flex';document.body.classList.add('modal-open')}
+function closeTransaction(){$v('transactionModal').hidden=true;$v('transactionModal').style.display='none';document.body.classList.remove('modal-open')}
+async function saveTransaction(e){e.preventDefault();const rec={assistance_id:selectedId,transaction_type:val('tType'),transaction_date:val('tDate'),amount:num(val('tAmount')),currency:val('tCurrency').toUpperCase(),amount_usd:num(val('tUsd')),exchange_rate:val('tRate')?num(val('tRate')):null,reference_no:val('tReference')||null,evidence_url:val('tEvidence')||null,notes:val('tNotes')||null,created_by:user.session.user.id};const errors=[];if(!selectedId)errors.push('Спочатку оберіть запис допомоги.');if(!rec.transaction_date||!rec.amount||!rec.amount_usd)errors.push('Вкажіть дату та суму в первинній валюті й USD.');if(!/^[A-Z]{3}$/.test(rec.currency))errors.push('Вкажіть трилітерний код валюти.');if(rec.amount<0||rec.amount_usd<0)errors.push('Суми не можуть бути від’ємними.');if(errors.length){$v('transactionFormError').innerHTML='<ul>'+errors.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';$v('transactionFormError').hidden=false;return;}const result=await dataInsert('nl_assistance_transactions',rec);if(result.error){$v('transactionFormError').textContent='Не вдалося зберегти: '+(result.error.message||result.error);$v('transactionFormError').hidden=false;return;}if(result.source==='local')toast('Операцію збережено локально','warn');else toast('Операцію додано','success');closeTransaction();await loadAll();}
+async function deleteAssistance(id){if(!confirm('Видалити запис допомоги разом з усіма пов’язаними операціями?'))return;const result=await dataDelete('nl_assistance_records',id);if(result.error){toast('Не вдалося видалити: '+(result.error.message||result.error), 'error');return;}if(selectedId===id)selectedId=null;await loadAll();}
+async function deleteTransaction(id){if(!confirm('Видалити цю операцію?'))return;const result=await dataDelete('nl_assistance_transactions',id);if(result.error){toast(result.error.message||result.error, 'error');return;}await loadAll();}
+function csv(rows,name){const content='\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),a=document.createElement('a'),u=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
+function exportRegister(){const rows=[['Код','Назва','Донор','Програма','Угода','Тип','Статус','Проєкт','Потреба ID','Підприємство','Розподілено USD','Зобов’язання в картці USD','Надійшло USD','Витрачено USD','Передано in-kind USD','Залишок USD','Валюта','Початок','Завершення','Документи']];records.forEach(r=>{const z=txTotals(r.id),p=projects.find(x=>x.id===r.project_id),n=needs.find(x=>x.id===r.need_id),e=enterprises.find(x=>x.id===r.enterprise_id);rows.push([r.assistance_code,r.title,r.donor,r.donor_program,r.agreement_ref,r.assistance_type,r.status,p?.title,n?.id,e?.name,r.allocated_usd,r.committed_usd,z.received,z.spent,z.delivered,z.received-z.spent-z.returned,r.currency,r.start_date,r.end_date,r.evidence_url])});csv(rows,'needslist_assistance_register.csv')}
+function exportPeriodReport(){const year=prompt('Рік звіту (наприклад, 2026):',String(new Date().getFullYear()));if(!year)return;if(!/^20\d{2}$/.test(year))return toast('Вкажіть рік у форматі YYYY.', 'warn');const quarter=prompt('Квартал: 1, 2, 3, 4 або ALL для року','ALL');if(!['1','2','3','4','ALL'].includes(quarter))return toast('Неправильний квартал.', 'warn');const startMonth=quarter==='ALL'?1:(Number(quarter)-1)*3+1,endMonth=quarter==='ALL'?12:Number(quarter)*3,from=`${year}-${String(startMonth).padStart(2,'0')}-01`,to=`${year}-${String(endMonth).padStart(2,'0')}-${String(new Date(Number(year),endMonth,0).getDate()).padStart(2,'0')}`,periodTx=transactions.filter(t=>t.transaction_date>=from&&t.transaction_date<=to),types=['Зобов’язання','Надходження коштів','Витрати','Передача обладнання / послуги','Повернення коштів'];const rows=[['NeedsList — International Assistance Report'],['Reporting period',quarter==='ALL'?year:`${year} Q${quarter}`],['Currency','USD equivalent'],[],['Operation type','Transaction count','Total USD']];types.forEach(type=>{const xs=periodTx.filter(t=>t.transaction_type===type);rows.push([type,xs.length,xs.reduce((a,t)=>a+num(t.amount_usd),0)])});rows.push([],['Date','Donor','Assistance title','Agreement','Operation','Original amount','Currency','Amount USD','Reference','Evidence URL']);periodTx.forEach(t=>{const r=records.find(x=>x.id===t.assistance_id);rows.push([t.transaction_date,r?.donor,r?.title,r?.agreement_ref,t.transaction_type,t.amount,t.currency,t.amount_usd,t.reference_no,t.evidence_url])});csv(rows,`needslist_assistance_report_${year}_${quarter==='ALL'?'annual':'Q'+quarter}.csv`)}
+
+function closeKpiModal(){
+  const m=document.getElementById('kpiModal')||document.getElementById('historyModal');
+  if(!m)return;
+  m.classList.remove('is-open');
+  const finish=()=>{
+    if(m.classList.contains('is-open'))return;
+    m.hidden=true;m.setAttribute('hidden','');m.style.display='none';
+    document.body.classList.remove('modal-open');
+  };
+  const onEnd=e=>{if(e.target!==m)return;m.removeEventListener('transitionend',onEnd);finish();};
+  m.addEventListener('transitionend',onEnd);
+  setTimeout(finish,280);
+}
+function openKpiModalEl(id){
+  const m=document.getElementById(id||'kpiModal');
+  if(!m)return;
+  m.hidden=false;m.removeAttribute('hidden');m.style.display='flex';
+  document.body.classList.add('modal-open');
+  void m.offsetWidth;
+  requestAnimationFrame(()=>m.classList.add('is-open'));
+}
+document.addEventListener('click',function(e){
+  const t=e.target; if(!t)return;
+  if(t.id==='kpiModalClose'||(t.closest&&t.closest('#kpiModalClose'))){e.preventDefault();e.stopPropagation();closeKpiModal();return;}
+  if(t.id==='kpiModal')closeKpiModal();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){const m=document.getElementById('kpiModal');if(m&&!m.hidden)closeKpiModal();}
+});
+
+function openAssistKpi(kind){
+  const S=window._assistSnap||{};
+  const records=S.records||[];
+  const transactions=S.transactions||[];
+  const title=document.getElementById('kpiModalTitle');
+  const body=document.getElementById('kpiModalBody');
+  if(!title||!body)return;
+  let h='Пакети допомоги', html='';
+  if(kind==='received'||kind==='spent'){
+    const typeFilter=kind==='received'?['Надходження коштів','Передача обладнання / послуги']:['Витрати'];
+    const xs=transactions.filter(t=>kind==='spent'?t.transaction_type==='Витрати':(t.transaction_type==='Надходження коштів'||t.transaction_type==='Передача обладнання / послуги'));
+    h=kind==='received'?'Фактичні надходження':'Витрати';
+    html='<table><thead><tr><th>Дата</th><th>Тип</th><th>Пакет</th><th class="r">USD</th></tr></thead><tbody>'+
+      xs.slice(0,200).map(t=>{
+        const r=records.find(x=>x.id===t.assistance_id);
+        return '<tr><td>'+esc(t.transaction_date||'—')+'</td><td>'+esc(t.transaction_type||'—')+'</td><td>'+esc(r?r.title:'—')+'</td><td class="r">'+fmtUsd(t.amount_usd)+'</td></tr>';
+      }).join('')+'</tbody></table>';
+  } else {
+    let list=records;
+    if(kind==='allocated')list=records.filter(r=>num(r.allocated_usd)>0);
+    if(kind==='committed')list=records.filter(r=>num(r.committed_usd)>0);
+    if(kind==='remaining')list=records;
+    h={all:'Пакети допомоги',allocated:'З розподілом на потреби',committed:'Із зобов’язаннями',remaining:'Усі пакети (залишок)'}[kind]||'Пакети';
+    html='<table><thead><tr><th>Назва</th><th>Донор</th><th>Статус</th><th class="r">Розподілено</th><th class="r">Зобов’язання</th></tr></thead><tbody>'+
+      list.slice(0,200).map(r=>'<tr><td>'+esc(r.title)+'</td><td>'+esc(r.donor||'—')+'</td><td>'+esc(r.status||'—')+'</td><td class="r">'+fmtUsd(r.allocated_usd)+'</td><td class="r">'+fmtUsd(r.committed_usd)+'</td></tr>').join('')+'</tbody></table>';
+  }
+  title.textContent=h;
+  body.innerHTML='<div class="table-wrap">'+html+'</div>';
+  openKpiModalEl();
+}
+</script>
+<div id="kpiModal" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff;z-index:1">
+      <h3 id="kpiModalTitle" style="margin:0">Деталі</h3>
+      <button type="button" class="ghost" id="kpiModalClose" aria-label="Закрити">✕</button>
+    </div>
+    <div id="kpiModalBody" style="padding:12px 16px"></div>
+  </div>
+</div>
+<style>
+.qa-kpi.kpi-click,.portfolio-kpi.kpi-click,.form-card.kpi-click{cursor:pointer;transition:.15s}
+.qa-kpi.kpi-click:hover,.portfolio-kpi.kpi-click:hover{box-shadow:0 4px 14px rgba(10,37,64,.14);transform:translateY(-1px)}
+.form-card.kpi-click:hover{box-shadow:0 6px 18px rgba(10,37,64,.12);border-color:#93c5fd}
+.modal-backdrop[hidden]{display:none!important}
+.modal-backdrop:not([hidden]){display:flex}
+</style>
+</body></html>

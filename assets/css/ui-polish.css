@@ -1,0 +1,238 @@
+/* NeedsList v3.2.16 — UI polish layer. Лише візуальний шар: розмітка, ідентифікатори і логіка не змінюються.
+   Принципи (Hallmark / Impeccable / Taste): одна пара шрифтів, тепла палітра, чіткий ритм відступів,
+   без шаблонних градієнтів; рух — лише як підказка (motion.dev, anime.js), поважає prefers-reduced-motion. */
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-sans-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"IBM Plex Sans";font-weight:400;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-weight:500;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"IBM Plex Sans";font-weight:600;font-display:swap;src:url(../fonts/ibm-plex-sans-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-weight:500;font-display:swap;src:url(../fonts/source-serif-4-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(../fonts/source-serif-4-cyrillic-600-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Source Serif 4";font-weight:500;font-display:swap;src:url(../fonts/source-serif-4-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Source Serif 4";font-weight:600;font-display:swap;src:url(../fonts/source-serif-4-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+:root{
+  --ui-font:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --ui-display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --ui-ink:#1c2833; --ui-navy:#16324a; --ui-sea:#1d6e96; --ui-sand:#f3eee4; --ui-paper:#fffdf8;
+  --ui-line:#e4d9c8; --ui-amber:#a56b12; --ui-muted:#5e6a74; --ui-good:#1e6b45; --ui-bad:#9c2f2f;
+  --ui-ease:cubic-bezier(.22,1,.36,1);
+  --nl-navy:var(--ui-navy); --nl-accent:var(--ui-sea); --nl-bg:var(--ui-sand); --nl-card:var(--ui-paper);
+  --nl-border:var(--ui-line); --nl-text:var(--ui-ink); --nl-muted:var(--ui-muted); --nl-radius:14px;
+  --nl-shadow-sm:0 1px 2px rgba(22,50,74,.06); --nl-shadow-md:0 8px 24px -10px rgba(22,50,74,.22);
+}
+html{scroll-behavior:smooth}
+html body{font-family:var(--ui-font);background:var(--ui-sand);color:var(--ui-ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+::selection{background:rgba(165,107,18,.25)}
+
+/* Шапка */
+html body>header{position:sticky;top:0;z-index:30;background:var(--ui-navy);border-bottom:1px solid rgba(255,255,255,.08);transition:box-shadow .25s var(--ui-ease)}
+html body>header.is-stuck{box-shadow:0 8px 24px -12px rgba(10,25,40,.55)}
+html body>header a{position:relative;color:#d6e4ee;transition:color .2s}
+html body>header a:hover{color:#fff}
+html body>header a.top-link::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:2px;border-radius:2px;background:var(--ui-amber);transform:scaleX(0);transform-origin:left;transition:transform .3s var(--ui-ease)}
+html body>header a.top-link:hover::after,html body>header a.top-link.on::after{transform:scaleX(1)}
+
+/* Заголовки */
+html body h1,html body h2,html body .kpi strong,html body .chart-head h3{font-family:var(--ui-display);font-weight:600;letter-spacing:-.015em}
+html body main h2,html body .card h2,html body .card h3,html body .kpi strong,html body .chart-head h3{color:var(--ui-navy)}
+html body h2{font-size:1.65rem;line-height:1.2}
+html body .muted,html body .kpi span{color:var(--ui-muted)}
+
+/* Поверхні */
+html body .card,html body .chart-card,html body .kpi{background:var(--ui-paper);border:1px solid var(--ui-line);border-radius:14px;box-shadow:var(--nl-shadow-sm);transition:box-shadow .25s var(--ui-ease),transform .25s var(--ui-ease),border-color .25s}
+html body .card:hover,html body .chart-card:hover,html body .kpi:hover{box-shadow:var(--nl-shadow-md);border-color:#d6c8b0}
+html body .kpi{border-left:3px solid var(--ui-amber)}
+html body .kpi:nth-child(n){border-left-color:var(--ui-amber)}
+html body .kpi:nth-child(2n){border-left-color:var(--ui-sea)}
+html body .kpi:nth-child(3n){border-left-color:var(--ui-good)}
+html body .kpi strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+
+/* Вкладки */
+html body .tabs{gap:6px;padding:4px;background:rgba(22,50,74,.06);border-radius:12px;width:fit-content;max-width:100%}
+html body .tabs button{background:transparent;border:1px solid transparent;color:var(--ui-muted);border-radius:9px;transition:background .2s,color .2s,box-shadow .25s var(--ui-ease)}
+html body .tabs button:hover{background:rgba(255,255,255,.7);color:var(--ui-navy)}
+html body .tabs button.on{background:var(--ui-navy);color:#fff;border-color:var(--ui-navy);box-shadow:0 6px 14px -8px rgba(22,50,74,.7)}
+
+/* Кнопки та поля */
+html body button,html body .button-like{border-radius:9px;transition:transform .15s var(--ui-ease),box-shadow .2s,background .2s,filter .2s}
+html body button.ghost,html body .button-like.ghost{background:#ece4d4;color:var(--ui-ink)}
+html body button:hover{filter:none;box-shadow:0 6px 14px -8px rgba(22,50,74,.55)}
+html body button:active,html body .button-like:active{transform:translateY(1px) scale(.98);box-shadow:none}
+html body .button-like{background:var(--ui-paper);border-color:var(--ui-line);color:var(--ui-navy);font-weight:500}
+html body .button-like:not(.ghost){background:var(--ui-navy);color:#fff;border-color:var(--ui-navy)}
+html body .button-like:hover{box-shadow:0 6px 14px -8px rgba(22,50,74,.55);transform:translateY(-1px)}
+html body input,html body select,html body textarea{background:#fff;border:1px solid #d3c7b2;border-radius:9px;transition:border-color .2s,box-shadow .2s}
+html body input:hover,html body select:hover,html body textarea:hover{border-color:#b8a98d}
+html body input:focus,html body select:focus,html body textarea:focus{outline:none;border-color:var(--ui-sea);box-shadow:0 0 0 3px rgba(29,110,150,.18)}
+:where(a,button,input,select,textarea,[tabindex]):focus-visible{outline:2px solid var(--ui-sea);outline-offset:2px}
+
+/* Таблиці */
+html body table{background:var(--ui-paper);border-collapse:separate;border-spacing:0;border:1px solid var(--ui-line);border-radius:12px;overflow:hidden}
+html body th,html body td{border:0;border-bottom:1px solid #efe6d6;padding:9px 11px}
+html body th{background:#f6f0e3;color:var(--ui-navy);font-weight:600;font-size:.78rem;letter-spacing:.03em;text-transform:uppercase;position:sticky;top:0}
+html body tbody tr{transition:background .15s}
+html body tbody tr:hover{background:rgba(29,110,150,.06)}
+html body tr:last-child td{border-bottom:0}
+html body td{font-variant-numeric:tabular-nums}
+
+/* Графіки */
+html body .chart-switch{background:rgba(22,50,74,.06);border-radius:10px}
+html body .chart-switch button{background:transparent;color:var(--ui-muted)}
+html body .chart-switch button.on{background:var(--ui-navy);color:#fff}
+.line-svg-box{position:relative}
+.line-svg-box svg{overflow:visible}
+.line-svg-box svg circle{opacity:0;transition:opacity .15s,r .15s}
+.line-svg-box svg circle.ui-active{opacity:1}
+.ui-xhair{stroke:var(--ui-navy);stroke-opacity:.35;stroke-dasharray:3 3;opacity:0;transition:opacity .15s;pointer-events:none}
+.ui-tip{position:absolute;z-index:3;pointer-events:none;min-width:130px;padding:8px 10px;border-radius:10px;background:var(--ui-navy);color:#fff;font-size:12px;line-height:1.35;box-shadow:0 10px 24px -10px rgba(10,25,40,.6);opacity:0;transform:translate(-50%,-110%);transition:opacity .15s}
+.ui-tip b{display:block;font-weight:600}
+.ui-tip.on{opacity:1}
+.vbar-svg rect{transform-box:fill-box;transform-origin:50% 100%;transition:filter .2s}
+.vbar-svg rect:hover{filter:brightness(1.12)}
+
+/* Перші кадри: приховуємо лише коли JS підтвердив наявність бібліотек руху */
+.ui-motion .ui-pre{opacity:0}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+  .ui-motion .ui-pre{opacity:1}
+}
+@media print{
+  html body>header{position:static;box-shadow:none}
+  .ui-motion .ui-pre,.ui-pre{opacity:1!important;transform:none!important}
+  html body .card,html body .chart-card,html body .kpi{box-shadow:none}
+  .ui-tip,.ui-xhair{display:none}
+}
+
+/* ═══ v3.2.16+ — розширення під специфіку NeedsList ═══ */
+
+/* Офіційні документи (прев'ю форм, звіти, пропозиція) лишаються «паперовими»: без декору, як для друку/експорту */
+.preview-box table,.report-section table,.report-cover table,.doc-section table,.example-block table{border:0;border-radius:0;overflow:visible;background:#fff}
+.preview-box th,.preview-box td,.report-section th,.report-section td,.doc-section th,.doc-section td{border:1px solid #d5dde7;text-transform:none;letter-spacing:0;position:static;font-size:inherit}
+.preview-box tbody tr:hover,.report-section tbody tr:hover{background:transparent}
+.preview-box,.report-section{transition:none}
+
+/* Статуси (проєкти, QA, M&E) — єдиний набір «пілюль» */
+html body .project-status,html body .badge-info{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:500;letter-spacing:.01em;border:1px solid transparent}
+html body .project-status::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+html body .project-status{background:#efe9dc;color:#5b5446;border-color:#e2d8c3}
+html body .project-status.good{background:#e6f2ea;color:var(--ui-good);border-color:#c9e3d3}
+html body .project-status.bad{background:#f8e9e7;color:var(--ui-bad);border-color:#edcdc8}
+html body .project-status.warn{background:#fbf0dc;color:#85540d;border-color:#efd9a8}
+html body .project-status.info,html body .badge-info{background:#e5f0f6;color:var(--ui-sea);border-color:#c5dce8}
+
+/* KPI інших розділів (портфель, QA) — як основні KPI */
+html body .portfolio-kpi,html body .qa-kpi{background:var(--ui-paper);border:1px solid var(--ui-line);border-left:3px solid var(--ui-amber);border-radius:14px;box-shadow:var(--nl-shadow-sm);transition:box-shadow .25s var(--ui-ease),transform .25s var(--ui-ease)}
+html body .portfolio-kpi:hover,html body .qa-kpi:hover{box-shadow:var(--nl-shadow-md);transform:translateY(-2px)}
+html body .portfolio-kpi b,html body .qa-kpi b{font-family:var(--ui-display);color:var(--ui-navy);font-variant-numeric:tabular-nums}
+
+/* Дві мови (UA/EN) у формах потреб — візуально розділені блоки */
+html body .lang-block{border:1px solid var(--ui-line);border-radius:14px;background:rgba(255,253,248,.6)}
+html body .lang-block legend{font-family:var(--ui-display);font-weight:600;color:var(--ui-navy);padding:0 8px}
+html body .not-provided{color:var(--ui-muted);font-style:italic;opacity:.85}
+html body .proposal-errors{border-radius:12px;background:#fbefed;border-left-color:var(--ui-bad);color:#7d2a2a}
+html body .proposal-success{border-radius:12px}
+html body .section-heading,html body .doc-section>h4{position:relative;padding-left:12px;font-family:var(--ui-display)}
+html body .section-heading::before{content:"";position:absolute;left:0;top:.2em;bottom:.2em;width:3px;border-radius:2px;background:var(--ui-amber)}
+
+/* Модальні вікна — анімація в style.css; тут лише тема */
+html body .modal-backdrop{background:rgba(14,32,48,.55)}
+html body .modal-card{border-radius:16px;border:1px solid var(--ui-line);background:var(--ui-paper);box-shadow:0 28px 64px -16px rgba(10,25,40,.45)}
+html body .modal-head{border-bottom:1px solid var(--ui-line);padding-bottom:10px;margin-bottom:12px;background:var(--ui-paper)}
+html body .modal-actions{position:sticky;bottom:0;background:linear-gradient(to top,var(--ui-paper) 70%,transparent);padding-top:14px}
+html body .kpi-click:hover,html body .qa-kpi.kpi-click:hover,html body .portfolio-kpi.kpi-click:hover{border-color:#d6c8b0}
+
+/* Прогрес M&E */
+html body .me-progress{background:#e8dfcd;height:8px}
+html body .me-progress i{background:linear-gradient(90deg,var(--ui-sea),#2b8fb8);transform-origin:left}
+
+/* Вкладки: ковзний індикатор (JS додає .ui-ind), без JS — звичайна підсвітка */
+html body .tabs{position:relative}
+.tabs>.ui-ind{position:absolute;top:4px;left:0;height:calc(100% - 8px);border-radius:9px;background:var(--ui-navy);box-shadow:0 6px 14px -8px rgba(22,50,74,.7);pointer-events:none;z-index:0;opacity:0}
+.tabs.ui-has-ind>.ui-ind{opacity:1}
+.tabs.ui-has-ind>button{position:relative;z-index:1}
+.tabs.ui-has-ind>button.on{background:transparent;border-color:transparent;box-shadow:none}
+
+/* Прокрутка сторінки + «нагору» */
+.ui-progress{position:fixed;top:0;left:0;height:3px;width:100%;background:var(--ui-amber);transform:scaleX(0);transform-origin:left;z-index:60;pointer-events:none}
+.ui-top{position:fixed;right:18px;bottom:18px;z-index:40;width:42px;height:42px;padding:0;border-radius:50%;background:var(--ui-navy);color:#fff;font-size:18px;line-height:1;box-shadow:0 10px 24px -10px rgba(10,25,40,.6);opacity:0;transform:translateY(10px);pointer-events:none;transition:opacity .25s,transform .25s var(--ui-ease)}
+.ui-top.on{opacity:1;transform:none;pointer-events:auto}
+
+/* Таблиці: тінь-підказка горизонтальної прокрутки */
+.wrap,.table-wrap,.table-scroll{background:linear-gradient(90deg,var(--ui-paper) 30%,transparent) 0 0/36px 100% no-repeat local,linear-gradient(270deg,var(--ui-paper) 30%,transparent) 100% 0/36px 100% no-repeat local,linear-gradient(90deg,rgba(22,50,74,.14),transparent) 0 0/12px 100% no-repeat scroll,linear-gradient(270deg,rgba(22,50,74,.14),transparent) 100% 0/12px 100% no-repeat scroll}
+html body td.num,html body th.num,html body td.r,html body th.r{text-align:right;font-variant-numeric:tabular-nums}
+html body input[type=checkbox],html body input[type=radio]{accent-color:var(--ui-sea)}
+html body input[type=number]{font-variant-numeric:tabular-nums}
+html body ::-webkit-scrollbar{width:10px;height:10px}
+html body ::-webkit-scrollbar-thumb{background:#cdbfa8;border-radius:8px;border:2px solid transparent;background-clip:content-box}
+html body ::-webkit-scrollbar-thumb:hover{background:#b5a285;background-clip:content-box}
+
+/* Мобільні: навігація-стрічка, 16px у полях (без авто-зуму iOS), зручні тап-цілі */
+@media (max-width:820px){
+  html body input,html body select,html body textarea{font-size:16px;min-height:42px}
+  html body button,html body .button-like{min-height:40px}
+  html body .tabs{overflow-x:auto;flex-wrap:nowrap;width:100%;scrollbar-width:none}
+  html body .tabs button{flex:none}
+  html body main{padding:12px 12px 28px}
+  html body h2{font-size:1.4rem}
+  html body .kpi strong{font-size:1.3rem}
+  html body .modal-card{padding:16px;border-radius:14px}
+  .ui-top{right:12px;bottom:12px}
+}
+@media (prefers-contrast:more){
+  html body .card,html body .kpi,html body table{border-color:#6f6247}
+  html body .muted{color:#3d4650}
+}
+@media print{.ui-progress,.ui-top,.tabs>.ui-ind{display:none!important}}
+
+
+/* ═══ Профіль користувача ═══ */
+.ui-has-profile body>header .user-title,.ui-has-profile body>header .top-inner>button[onclick*="logout"]{display:none}
+.ui-profile{position:relative;flex:none}
+.ui-pf-btn{display:flex;align-items:center;gap:9px;padding:4px 10px 4px 4px;border-radius:999px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);max-width:300px}
+.ui-pf-btn:hover{background:rgba(255,255,255,.18);box-shadow:none}
+.ui-pf-btn[aria-expanded=true]{background:rgba(255,255,255,.22)}
+.ui-av{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ui-amber);color:#fff;font:600 12px/1 var(--ui-font);letter-spacing:.02em;flex:none}
+.ui-av.lg{width:46px;height:46px;font-size:16px}
+.ui-pf-name{font-size:13px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:200px}
+.ui-pf-caret{width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg) translateY(-2px);opacity:.8;transition:transform .2s}
+.ui-pf-btn[aria-expanded=true] .ui-pf-caret{transform:rotate(-135deg) translateY(-2px)}
+.ui-pf-menu{position:absolute;right:0;top:calc(100% + 12px);width:min(340px,calc(100vw - 24px));background:var(--ui-paper);color:var(--ui-ink);border:1px solid var(--ui-line);border-radius:16px;box-shadow:0 30px 70px -20px rgba(10,25,40,.5);padding:0;z-index:70;overflow:hidden;transform-origin:top right}
+.ui-pf-menu[hidden]{display:none}
+.ui-pf-head{display:flex;gap:12px;align-items:center;padding:16px;background:linear-gradient(180deg,#f6f0e3,var(--ui-paper));border-bottom:1px solid var(--ui-line)}
+.ui-pf-who{min-width:0}
+.ui-pf-who b{display:block;font:600 1rem/1.25 var(--ui-display);color:var(--ui-navy);overflow-wrap:anywhere}
+.ui-pf-role{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:500;background:#e5f0f6;color:var(--ui-sea);border:1px solid #c5dce8}
+.ui-pf-sec{padding:10px 16px;border-bottom:1px solid #efe6d6}
+.ui-pf-sec:last-child{border-bottom:0}
+.ui-pf-row{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;padding:4px 0}
+.ui-pf-row span:first-child{color:var(--ui-muted);flex:none}
+.ui-pf-row span:last-child{text-align:right;overflow-wrap:anywhere}
+.ui-pf-menu button.ui-mini{padding:3px 9px;font-size:12px;min-height:0;border-radius:7px;background:#ece4d4;color:var(--ui-ink);margin-left:6px}
+.ui-pf-menu button.ui-mini:hover{background:#e2d8c3;box-shadow:none}
+.ui-pf-links{display:grid;gap:2px;padding:8px}
+.ui-pf-links a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--ui-navy);text-decoration:none;font-size:13.5px;font-weight:500}
+.ui-pf-links a:hover,.ui-pf-links a:focus-visible{background:rgba(29,110,150,.09)}
+.ui-seg{display:inline-flex;background:rgba(22,50,74,.07);border-radius:9px;padding:2px;gap:2px}
+.ui-seg button{background:transparent;color:var(--ui-muted);padding:3px 10px;min-height:0;font-size:12.5px;border-radius:7px}
+.ui-seg button[aria-pressed=true]{background:var(--ui-navy);color:#fff}
+.ui-seg button:hover{box-shadow:none;background:rgba(255,255,255,.7)}
+.ui-seg button[aria-pressed=true]:hover{background:var(--ui-navy)}
+.ui-pf-out{width:100%;margin:0;padding:11px;border-radius:0;background:#f8e9e7!important;color:var(--ui-bad)!important;font-weight:600;border-top:1px solid #edcdc8}
+.ui-pf-out:hover{background:#f3d9d5!important;box-shadow:none}
+@media (max-width:820px){
+  .ui-pf-name{display:none}.ui-pf-btn{padding:3px 8px 3px 3px}
+  .ui-pf-menu{position:fixed;right:12px;left:12px;top:64px;width:auto}
+}
+
+/* Особисті налаштування вигляду (зберігаються в браузері) */
+html[data-ui-size="lg"]{zoom:1.08}
+html[data-ui-size="xl"]{zoom:1.16}
+html[data-ui-density="compact"] body td,html[data-ui-density="compact"] body th{padding:5px 8px}
+html[data-ui-density="compact"] body .card,html[data-ui-density="compact"] body .chart-card{padding:12px}
+html[data-ui-density="compact"] body .kpi{padding:10px 14px}
+html[data-ui-density="compact"] body main{padding-top:10px}
+html.ui-nomotion *,html.ui-nomotion *::before,html.ui-nomotion *::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
+@media print{html[data-ui-size]{zoom:1}.ui-profile{display:none}}

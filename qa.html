@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Контроль якості потреб — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css">
+<style>
+.qa-main{max-width:1360px;margin:0 auto;padding:20px 24px 40px;display:flex;flex-direction:column;gap:18px}
+.dash-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.dash-head h2{margin:0;font-size:1.5rem;color:#0a2540}
+.dash-head p{margin:4px 0 0}
+.qa-actions{display:flex;gap:8px;flex-wrap:wrap}
+.qa-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.qa-kpi{background:#fff;border:1px solid #e2e8f0;border-left:4px solid #1f6fa8;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(10,37,64,.04);display:flex;flex-direction:column;gap:4px}
+.qa-kpi.critical{border-left-color:#dc2626}
+.qa-kpi.warning{border-left-color:#d97706}
+.qa-kpi span{font-size:.8rem;color:#5c6b78;font-weight:500}
+.qa-kpi b{font-size:1.45rem;color:#0a2540;font-variant-numeric:tabular-nums}
+.qa-kpi small{font-size:.76rem;color:#64748b}
+.qa-filter{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end}
+.qa-filter label{display:flex;flex-direction:column;gap:5px;font-size:.86rem;font-weight:600;color:#1e293b}
+.qa-filter select,.qa-filter input{padding:.6rem .75rem;border:1px solid #cbd5e1;border-radius:8px;background:#fff;font-size:.9rem}
+#results{display:flex;flex-direction:column;gap:14px}
+.qa-item{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:18px 20px;box-shadow:0 2px 10px rgba(10,37,64,.04);display:flex;flex-direction:column;gap:12px}
+.qa-item-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.qa-item-head h3{margin:0;font-size:1.1rem;color:#0a2540}
+.qa-item-head p{margin:4px 0 0;font-size:.86rem;color:#475569}
+.qa-score{text-align:right;padding:8px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;min-width:130px}
+.qa-score b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums}
+.qa-score.ready{background:#ecfdf5;border-color:#a7f3d0;color:#047857}
+.qa-score.review{background:#fffbeb;border-color:#fde68a;color:#b45309}
+.qa-score.low{background:#fef2f2;border-color:#fecaca;color:#b91c1c}
+.qa-score small{font-size:.76rem;font-weight:600}
+.qa-meta{display:flex;flex-wrap:wrap;gap:10px 20px;font-size:.85rem;color:#334155;background:#f8fafc;padding:9px 12px;border-radius:8px}
+.qa-issues{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.qa-issues li{border:1px solid #e2e8f0;border-left-width:4px;border-radius:8px;padding:10px 12px;background:#fff;display:flex;flex-direction:column;gap:4px;font-size:.84rem}
+.qa-issues li.critical{border-left-color:#dc2626;background:#fef2f2}
+.qa-issues li.warning{border-left-color:#d97706;background:#fffbeb}
+.qa-issues li.info{border-left-color:#1f6fa8;background:#f0f9ff}
+.qa-issues li b{color:#0f172a;font-size:.86rem}
+.qa-issues li span{color:#334155;line-height:1.38}
+.qa-issues li small{color:#64748b;font-size:.74rem}
+.qa-clean{margin:0;color:#047857;font-weight:600;font-size:.88rem}
+.qa-footnote{margin:0;font-size:.82rem;line-height:1.45}
+@media print{.noprint{display:none!important}}
+</style>
+<meta name="theme-color" content="#0a2540">
+<script>
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+  }
+</script>
+<script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+</head>
+<body>
+<header id="top"></header>
+<main class="qa-main">
+  <div class="dash-head">
+    <div>
+      <h2>Контроль якості заявок</h2>
+      <p class="muted">Автоматична перевірка повноти, коректності розрахунків та готовності карток потреб до міжнародного подання</p>
+    </div>
+    <div class="qa-actions noprint">
+      <button type="button" id="refresh" class="ghost">Оновити перевірку</button>
+      <button type="button" id="exportCsv" class="ghost">Експорт CSV</button>
+      <button type="button" id="print" class="ghost">Друк / PDF</button>
+    </div>
+  </div>
+
+  <section id="summary" class="qa-kpis" aria-live="polite"><p class="muted">Завантаження даних…</p></section>
+
+  <section class="card noprint qa-filter">
+    <label>Підприємство<select id="enterprise"><option value="">Усі підприємства</option></select></label>
+    <label>Рівень зауваження<select id="severity"><option value="">Усі рівні</option><option value="critical">Критичні</option><option value="warning">Попередження</option><option value="info">Інформаційні</option></select></label>
+    <label>Готовність картки<select id="readiness"><option value="">Усі</option><option value="ready">Висока готовність (85–100%)</option><option value="review">Часткова готовність (60–84%)</option><option value="low">Потребує доповнення (0–59%)</option></select></label>
+    <label>Пошук<input id="query" placeholder="Назва потреби або підприємство…"></label>
+  </section>
+
+  <section id="results" aria-live="polite"></section>
+
+  <p class="muted qa-footnote">Контроль якості допомагає виявити пропущені переклади (EN), не вказаний сектор або розбіжності в розрахунках до формування донорського звіту. Зауваження носять рекомендаційно-технічний характер і не блокують роботу з реєстром.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let user, needs = [], enterprises = [], sectors = [], destinations = [], checked = [];
+const fmtUsd = n => Number(n || 0).toLocaleString('uk-UA', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const norm = s => String(s || '').toLocaleLowerCase('uk').normalize('NFKC').replace(/[\s\p{P}\p{S}]+/gu, ' ').trim();
+const add = (a, severity, code, title, detail) => a.push({ severity, code, title, detail });
+
+function inspect(n, maps, duplicateIds) {
+  const issues = [];
+  const qtyRaw = n.quantity, priceRaw = n.unit_price_usd, totalRaw = n.total_usd;
+  const qty = Number(qtyRaw), price = Number(priceRaw), total = Number(totalRaw);
+
+  if (!String(n.name || '').trim()) add(issues, 'critical', 'NAME_EMPTY', 'Не зазначено назву потреби', 'Заповніть найменування потреби українською мовою.');
+  if (!String(n.unit || '').trim()) add(issues, 'critical', 'UNIT_EMPTY', 'Не зазначено одиницю виміру', 'Вкажіть одиницю виміру (шт., компл., од. тощо).');
+  if (qtyRaw === null || qtyRaw === undefined || String(qtyRaw).trim() === '' || !Number.isFinite(qty) || qty <= 0) add(issues, 'critical', 'QUANTITY_INVALID', 'Некоректна кількість', 'Кількість має бути додатним числом.');
+  if (priceRaw === null || priceRaw === undefined || String(priceRaw).trim() === '' || !Number.isFinite(price) || price < 0) add(issues, 'critical', 'PRICE_INVALID', 'Некоректна ціна одиниці', 'Ціна за одиницю має бути невід’ємним числом у USD.');
+
+  if (Number.isFinite(qty) && qty > 0 && Number.isFinite(price) && price >= 0 && Number.isFinite(total)) {
+    const expected = qty * price, delta = Math.abs(expected - total), tolerance = Math.max(0.02, expected * 0.001);
+    if (delta > tolerance) add(issues, 'critical', 'TOTAL_MISMATCH', 'Розбіжність у сукупній вартості', 'Кількість × ціна = ' + fmtUsd(expected) + ' USD, у записі: ' + fmtUsd(total) + ' USD.');
+  } else if (totalRaw === null || totalRaw === undefined || String(totalRaw).trim() === '' || !Number.isFinite(total)) {
+    add(issues, 'critical', 'TOTAL_INVALID', 'Не визначено сукупну вартість', 'Перевірте розрахунок загальної вартості у записі.');
+  }
+
+  if (!['нагальна', 'термінова', 'перспективна'].includes(String(n.urgency || ''))) add(issues, 'critical', 'URGENCY_INVALID', 'Некоректна терміновість', 'Оберіть одне з передбачених значень: нагальна, термінова або перспективна.');
+  if (!String(n.name_en || '').trim()) add(issues, 'warning', 'NAME_EN_MISSING', 'Відсутня англійська назва', 'Додайте переклад найменування (Requirement name) для англомовних звітів.');
+  if (!String(n.justification || '').trim()) add(issues, 'warning', 'JUSTIFICATION_MISSING', 'Відсутнє обґрунтування (UA)', 'Опишіть практичну необхідність закупівлі та наслідки невиконання.');
+  if (!String(n.justification_en || '').trim()) add(issues, 'warning', 'JUSTIFICATION_EN_MISSING', 'Відсутнє обґрунтування (EN)', 'Додайте англомовне обґрунтування для міжнародних партнерів.');
+  if (!String(n.specs || '').trim()) add(issues, 'warning', 'SPECS_MISSING', 'Відсутні технічні характеристики (UA)', 'Вкажіть ключові параметри, комплектацію або стандарти.');
+  if (!String(n.specs_en || '').trim()) add(issues, 'info', 'SPECS_EN_MISSING', 'Відсутні технічні характеристики (EN)', 'За наявності технічних параметрів додайте переклад англійською.');
+  if (!n.sector_id || !maps.sectors[String(n.sector_id)]) add(issues, 'warning', 'SECTOR_MISSING', 'Не призначено сектор', 'Оберіть сектор у картці потреби або в розділі «Потреби та вивантаження».');
+
+  const ds = Array.isArray(n.destination_ids) ? n.destination_ids : [];
+  if (ds.some(id => !maps.destinations[String(id)])) add(issues, 'warning', 'DESTINATION_UNKNOWN', 'Невідомий адресат подання', 'Перевірте прив’язані напрями у довіднику «Куди подавати».');
+
+  if (!String(n.origin_country || '').trim()) add(issues, 'info', 'COUNTRY_MISSING', 'Не вказано країну виробника', 'Оберіть країну зі спадного списку під час заповнення.');
+  if (!String(n.manufacturers || '').trim()) add(issues, 'info', 'MANUFACTURER_MISSING', 'Не вказано потенційних виробників', 'За наявності орієнтирів зазначте виробників або постачальників.');
+  if (duplicateIds.has(String(n.id))) add(issues, 'warning', 'POSSIBLE_DUPLICATE', 'Можливий дублікат позиції', 'У цього ж підприємства вже є позиція зі схожою назвою.');
+  if (Number.isFinite(price) && price === 0) add(issues, 'info', 'ZERO_PRICE', 'Нульова ціна одиниці', 'Переконайтеся, що нульова ціна зазначена свідомо.');
+
+  const weights = { critical: 24, warning: 9, info: 2 };
+  const score = Math.max(0, 100 - issues.reduce((s, x) => s + weights[x.severity], 0));
+  return { need: n, issues, score, band: score >= 85 ? 'ready' : score >= 60 ? 'review' : 'low' };
+}
+
+function runChecks() {
+  const maps = {
+    sectors: Object.fromEntries(sectors.map(x => [String(x.id), x])),
+    destinations: Object.fromEntries(destinations.map(x => [String(x.id), x]))
+  };
+  const seen = new Map(), dup = new Set();
+  needs.forEach(n => {
+    const k = String(n.enterprise_id) + '|' + norm(n.name);
+    if (!norm(n.name)) return;
+    if (seen.has(k)) { dup.add(String(n.id)); dup.add(String(seen.get(k).id)); }
+    else seen.set(k, n);
+  });
+  checked = needs.map(n => inspect(n, maps, dup));
+  render();
+}
+
+function render() {
+  const all = checked, count = s => all.reduce((a, x) => a + x.issues.filter(i => i.severity === s).length, 0);
+  const avg = all.length ? Math.round(all.reduce((a, x) => a + x.score, 0) / all.length) : 0;
+  const ready = all.filter(x => x.band === 'ready').length;
+  const secById = Object.fromEntries(sectors.map(s => [String(s.id), s]));
+
+  $('summary').innerHTML =
+    '<div class="qa-kpi kpi-click" data-kpi="all" tabindex="0" role="button"><span>Перевірено позицій</span><b>' + all.length + '</b><small>Усі доступні записи реєстру</small></div>' +
+    '<div class="qa-kpi kpi-click" data-kpi="ready" tabindex="0" role="button"><span>Середня готовність</span><b>' + avg + '%</b><small>' + ready + ' позицій із готовністю 85%+</small></div>' +
+    '<div class="qa-kpi critical kpi-click" data-kpi="critical" tabindex="0" role="button"><span>Критичні зауваження</span><b>' + count('critical') + '</b><small>Порушення обов’язкових даних</small></div>' +
+    '<div class="qa-kpi warning kpi-click" data-kpi="warning" tabindex="0" role="button"><span>Попередження</span><b>' + count('warning') + '</b><small>Впливають на повноту звіту</small></div>' +
+    '<div class="qa-kpi kpi-click" data-kpi="info" tabindex="0" role="button"><span>Інформаційні</span><b>' + count('info') + '</b><small>Рекомендації щодо уточнення</small></div>';
+  window._qaData = { all, enterprises, sectors };
+  $('summary').querySelectorAll('.kpi-click').forEach(el => {
+    el.onclick = () => openQaKpi(el.dataset.kpi);
+    el.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQaKpi(el.dataset.kpi); } };
+  });
+
+  const ent = $('enterprise').value, sev = $('severity').value, band = $('readiness').value, q = norm($('query').value);
+  const en = Object.fromEntries(enterprises.map(x => [String(x.id), x.name]));
+  const list = all.filter(x => {
+    const n = x.need;
+    return (!ent || String(n.enterprise_id) === ent)
+      && (!band || x.band === band)
+      && (!sev || x.issues.some(i => i.severity === sev))
+      && (!q || norm((n.name || '') + ' ' + (en[String(n.enterprise_id)] || '')).includes(q));
+  }).sort((a, b) => a.score - b.score);
+
+  $('results').innerHTML = list.length ? list.map(x => {
+    const n = x.need, issues = x.issues.filter(i => !sev || i.severity === sev);
+    const label = x.band === 'ready' ? 'Готова до звіту' : x.band === 'review' ? 'Часткова готовність' : 'Потребує доповнення';
+    const secLabel = sectorFullName(secById[String(n.sector_id)], 'uk');
+    return '<article class="qa-item"><div class="qa-item-head"><div><h3>' + esc(n.name || 'Без назви') + '</h3><p>' +
+      esc(en[String(n.enterprise_id)] || 'Підприємство не визначено') + ' · Терміновість: ' + esc(n.urgency || 'не визначена') +
+      '</p></div><div class="qa-score ' + x.band + '"><b>' + x.score + '%</b><small>' + esc(label) + '</small></div></div>' +
+      '<div class="qa-meta"><span>Кількість: ' + esc(n.quantity ?? '—') + ' ' + esc(n.unit || '') + '</span><span>Вартість: ' + fmtUsd(n.total_usd) +
+      ' USD</span><span>Сектор: ' + esc(secLabel) + '</span><span>EN-назва: ' + (String(n.name_en || '').trim() ? 'є' : 'відсутня') + '</span></div>' +
+      (issues.length
+        ? '<ul class="qa-issues">' + issues.map(i => '<li class="' + i.severity + '"><b>' +
+          (i.severity === 'critical' ? 'Критично' : i.severity === 'warning' ? 'Попередження' : 'Інформація') + ' · ' + esc(i.title) +
+          '</b><span>' + esc(i.detail) + '</span><small>Код: ' + esc(i.code) + '</small></li>').join('') + '</ul>'
+        : '<p class="qa-clean">Зауважень не виявлено — картка заповнена повно.</p>') +
+      '</article>';
+  }).join('') : '<div class="card">За вибраними критеріями позицій не знайдено.</div>';
+}
+
+async function load() {
+  setStatus($('results'), { loading: true });
+  const [nr, er, sr, dr] = await Promise.all([
+    sb.from('nl_needs').select('*').order('created_at', { ascending: false }),
+    sb.from('nl_enterprises').select('id,name').order('name'),
+    sb.from('nl_sectors').select('id,code,name_ua,name_en').order('code'),
+    sb.from('nl_destinations').select('id,name').order('name')
+  ]);
+  const failed = [nr, er, sr, dr].find(r => r.error);
+  if (failed) { setStatus($('results'), { error: 'Не вдалося завантажити дані: ' + failed.error.message }); return; }
+  needs = nr.data || [];
+  enterprises = er.data || [];
+  sectors = (Array.isArray(sr.data) && sr.data.length) ? sr.data : FALLBACK_SECTORS;
+  destinations = dr.data || [];
+  const selected = $('enterprise').value;
+  $('enterprise').innerHTML = '<option value="">Усі підприємства</option>' + enterprises.map(e => '<option value="' + esc(e.id) + '">' + esc(e.name) + '</option>').join('');
+  $('enterprise').value = selected;
+  runChecks();
+}
+
+function exportCsv() {
+  const rows = [['Підприємство', 'Потреба', 'Готовність, %', 'Рівень', 'Код', 'Зауваження', 'Рекомендація']];
+  const en = Object.fromEntries(enterprises.map(x => [String(x.id), x.name]));
+  checked.forEach(x => x.issues.forEach(i => rows.push([en[String(x.need.enterprise_id)] || '', x.need.name || '', x.score, x.band, i.code, i.title, i.detail])));
+  const csv = '\ufeff' + rows.map(r => r.map(v => '"' + String(v ?? '').split('"').join('""') + '"').join(';')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'needslist_quality_assurance_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+(async () => {
+  user = await requireUser('admin');
+  if (!user) return;
+  topbar(user);
+  $('refresh').onclick = load;
+  $('exportCsv').onclick = exportCsv;
+  $('print').onclick = () => window.print();
+  ['enterprise', 'severity', 'readiness', 'query'].forEach(id => $(id).addEventListener('input', render));
+  await load();
+})();
+
+function closeKpiModal(){
+  const m=document.getElementById('kpiModal')||document.getElementById('historyModal');
+  if(!m)return;
+  m.classList.remove('is-open');
+  const finish=()=>{
+    if(m.classList.contains('is-open'))return;
+    m.hidden=true;m.setAttribute('hidden','');m.style.display='none';
+    document.body.classList.remove('modal-open');
+  };
+  const onEnd=e=>{if(e.target!==m)return;m.removeEventListener('transitionend',onEnd);finish();};
+  m.addEventListener('transitionend',onEnd);
+  setTimeout(finish,280);
+}
+function openKpiModalEl(id){
+  const m=document.getElementById(id||'kpiModal');
+  if(!m)return;
+  m.hidden=false;m.removeAttribute('hidden');m.style.display='flex';
+  document.body.classList.add('modal-open');
+  void m.offsetWidth;
+  requestAnimationFrame(()=>m.classList.add('is-open'));
+}
+document.addEventListener('click',function(e){
+  const t=e.target; if(!t)return;
+  if(t.id==='kpiModalClose'||(t.closest&&t.closest('#kpiModalClose'))){e.preventDefault();e.stopPropagation();closeKpiModal();return;}
+  if(t.id==='kpiModal')closeKpiModal();
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){const m=document.getElementById('kpiModal');if(m&&!m.hidden)closeKpiModal();}
+});
+
+function openQaKpi(kind){
+  const D=window._qaData||{};
+  const all=D.all||[];
+  const en=Object.fromEntries((D.enterprises||[]).map(x=>[String(x.id),x.name]));
+  const title=document.getElementById('kpiModalTitle');
+  const body=document.getElementById('kpiModalBody');
+  if(!title||!body)return;
+  let list=all, h='Перевірені позиції';
+  if(kind==='ready'){list=all.filter(x=>x.band==='ready');h='Готові до звіту (85%+)';}
+  else if(kind==='critical'){list=all.filter(x=>x.issues.some(i=>i.severity==='critical'));h='З критичними зауваженнями';}
+  else if(kind==='warning'){list=all.filter(x=>x.issues.some(i=>i.severity==='warning'));h='З попередженнями';}
+  else if(kind==='info'){list=all.filter(x=>x.issues.some(i=>i.severity==='info'));h='З інформаційними зауваженнями';}
+  title.textContent=h+' ('+list.length+')';
+  const rows=list.slice(0,200).map(x=>{
+    const n=x.need||{};
+    const issues=(x.issues||[]).filter(i=>kind==='all'||kind==='ready'||i.severity===kind).map(i=>i.code||i.message||i.title||'').slice(0,3).join('; ');
+    return '<tr><td>'+esc(n.name||'—')+'</td><td>'+esc(en[String(n.enterprise_id)]||'—')+'</td><td>'+x.score+'%</td><td>'+esc(x.band||'—')+'</td><td>'+esc(issues||'—')+'</td></tr>';
+  }).join('');
+  body.innerHTML='<div class="table-wrap"><table><thead><tr><th>Назва</th><th>Підприємство</th><th>Бал</th><th>Смуга</th><th>Зауваження</th></tr></thead><tbody>'+
+    (rows||'<tr><td colspan="5" class="muted">Немає записів</td></tr>')+'</tbody></table></div>'+
+    (list.length>200?'<p class="muted">Показано 200 з '+list.length+'</p>':'');
+  openKpiModalEl();
+}
+</script>
+
+<div id="kpiModal" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #e2e8f0;position:sticky;top:0;background:#fff;z-index:1">
+      <h3 id="kpiModalTitle" style="margin:0">Деталі</h3>
+      <button type="button" class="ghost" id="kpiModalClose" aria-label="Закрити">✕</button>
+    </div>
+    <div id="kpiModalBody" style="padding:12px 16px"></div>
+  </div>
+</div>
+<style>
+.qa-kpi.kpi-click,.portfolio-kpi.kpi-click,.form-card.kpi-click{cursor:pointer;transition:.15s}
+.qa-kpi.kpi-click:hover,.portfolio-kpi.kpi-click:hover{box-shadow:0 4px 14px rgba(10,37,64,.14);transform:translateY(-1px)}
+.form-card.kpi-click:hover{box-shadow:0 6px 18px rgba(10,37,64,.12);border-color:#93c5fd}
+.modal-backdrop[hidden]{display:none!important}
+.modal-backdrop:not([hidden]){display:flex}
+</style>
+</body></html>

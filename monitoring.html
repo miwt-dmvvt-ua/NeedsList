@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Моніторинг та оцінювання — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css"><meta name="theme-color" content="#0a2540"><script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+</head><body>
+<header id="top"></header>
+<main class="me-main">
+  <div class="dash-head"><div><h2>Моніторинг та оцінювання проєктів</h2><p class="muted">Планові й фактичні результати, виконання заходів, ризики та підтвердні джерела</p></div><div class="me-actions"><button type="button" id="exportMe" class="ghost">Експорт CSV</button><button type="button" id="printMe" class="ghost">Друк / PDF</button></div></div>
+  <div id="meAlert" aria-live="polite"></div>
+  <section class="card me-project-select"><label for="projectSelect">Проєкт портфеля</label><select id="projectSelect"><option value="">Завантаження проєктів…</option></select><span id="projectMeta" class="muted">Оберіть проєкт для перегляду показників і заходів.</span></section>
+  <section id="meKpis" class="portfolio-kpis"><article class="portfolio-kpi kpi-click" data-kpi="ind" tabindex="0" role="button"><span>Завантаження</span><b>—</b></article></section>
+  <nav class="me-tabs" aria-label="Розділи моніторингу"><button class="on" data-tab="indicators">Показники результативності</button><button data-tab="activities">Заходи та етапи</button><button data-tab="risks">Ризики</button></nav>
+  <section id="tab-indicators" class="card me-panel"><div class="section-heading"><div><h3>Results Framework / матриця показників</h3><p class="muted small-note">Для кожного індикатора фіксуються базове, цільове та фактичне значення, одиниця виміру, дата й джерело підтвердження.</p></div><button type="button" id="addIndicator">＋ Додати показник</button></div><div class="table-scroll"><table class="portfolio-table me-table"><thead><tr><th>Індикатор</th><th>Базове</th><th>Ціль</th><th>Факт</th><th>Прогрес</th><th>Дата</th><th>Джерело</th><th></th></tr></thead><tbody id="indicatorRows"><tr><td colspan="8" class="muted">Оберіть проєкт.</td></tr></tbody></table></div></section>
+  <section id="tab-activities" class="card me-panel" hidden><div class="section-heading"><div><h3>План реалізації та виконання заходів</h3><p class="muted small-note">Контроль строків, відповідальних, відсотка виконання та підтвердних матеріалів.</p></div><button type="button" id="addActivity">＋ Додати захід</button></div><div class="table-scroll"><table class="portfolio-table me-table"><thead><tr><th>Захід / етап</th><th>Відповідальний</th><th>Планова дата</th><th>Фактична дата</th><th>Статус</th><th>Виконання</th><th></th></tr></thead><tbody id="activityRows"><tr><td colspan="7" class="muted">Оберіть проєкт.</td></tr></tbody></table></div></section>
+  <section id="tab-risks" class="card me-panel" hidden><div class="section-heading"><div><h3>Реєстр ризиків та заходів реагування</h3><p class="muted small-note">Оцінка ймовірності та впливу — внутрішня управлінська оцінка, не автоматична оцінка донора.</p></div><button type="button" id="addRisk">＋ Додати ризик</button></div><div class="table-scroll"><table class="portfolio-table me-table"><thead><tr><th>Ризик</th><th>Ймовірність</th><th>Вплив</th><th>Рівень</th><th>Відповідальний</th><th>Статус</th><th>Реагування</th><th></th></tr></thead><tbody id="riskRows"><tr><td colspan="8" class="muted">Оберіть проєкт.</td></tr></tbody></table></div></section>
+  <p class="muted portfolio-footnote">Модуль є внутрішнім інструментом моніторингу. Внесені значення не є незалежно верифікованими результатами. Для зовнішньої звітності кожен показник має супроводжуватися визначеною методологією, періодом вимірювання та належним джерелом підтвердження.</p>
+</main>
+<div id="meModal" class="modal-backdrop" hidden><section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="meModalTitle"><div class="modal-head"><h2 id="meModalTitle">Новий запис</h2><button type="button" id="meClose" class="ghost" aria-label="Закрити">✕</button></div><form id="meForm"><input id="meId" type="hidden"><input id="meType" type="hidden"><div id="meFields" class="portfolio-form-grid"></div><div id="meFormError" class="proposal-errors" hidden></div><div class="modal-actions"><button type="button" id="meCancel" class="ghost">Скасувати</button><button type="submit">Зберегти</button></div></form></section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+const TABLES={indicators:'nl_project_indicators',activities:'nl_project_activities',risks:'nl_project_risks'};
+const TYPES={indicators:{title:'Показник',fields:[['name','Назва індикатора','text',true],['definition','Визначення / методика','textarea'],['baseline','Базове значення','number'],['target','Цільове значення','number'],['actual','Фактичне значення','number'],['unit','Одиниця виміру','text'],['direction','Напрям зміни','select',false,['Збільшення','Зменшення','Не змінюється']],['reporting_date','Дата вимірювання','date'],['frequency','Періодичність','select',false,['Щомісячно','Щоквартально','Раз на пів року','Щорічно','За етапами']],['source','Джерело / підтвердження','text'],['notes','Коментар','textarea']]},activities:{title:'Захід',fields:[['name','Назва заходу / етапу','text',true],['description','Опис / очікуваний результат','textarea'],['responsible','Відповідальний','text'],['planned_date','Планова дата','date'],['actual_date','Фактична дата','date'],['status','Статус','select',false,['Не розпочато','У процесі','Виконано','Затримка','Призупинено']],['progress_percent','Виконання, %','number'],['evidence_url','Посилання на підтвердження','url'],['notes','Коментар','textarea']]},risks:{title:'Ризик',fields:[['name','Опис ризику','text',true],['probability','Ймовірність','select',false,['Низька','Середня','Висока']],['impact','Вплив','select',false,['Низький','Середній','Високий']],['owner','Відповідальний','text'],['status','Статус','select',false,['Відкритий','На контролі','Реалізувався','Закритий']],['mitigation','Заходи реагування / пом’якшення','textarea'],['due_date','Дата перегляду','date'],['notes','Коментар','textarea']]}};
+let user,projects=[],selected=null,data={indicators:[],activities:[],risks:[]};
+const $v=id=>document.getElementById(id), escv=s=>esc(s), fmtDate=d=>d?new Date(d+'T00:00:00').toLocaleDateString('uk-UA'):'—';
+(async()=>{user=await requireUser('admin');if(!user)return;topbar(user);bind();await loadProjects();})();
+function bind(){
+ $v('projectSelect').onchange=async()=>{selected=$v('projectSelect').value||null;await loadAll()};
+ document.querySelectorAll('.me-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.me-tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.me-panel').forEach(x=>x.hidden=x.id!=='tab-'+b.dataset.tab)});
+ $v('addIndicator').onclick=()=>openRecord('indicators');$v('addActivity').onclick=()=>openRecord('activities');$v('addRisk').onclick=()=>openRecord('risks');
+ $v('meClose').onclick=closeModal;$v('meCancel').onclick=closeModal;$v('meModal').onclick=e=>{if(e.target===$v('meModal'))closeModal()};$v('meForm').onsubmit=saveRecord;
+ $v('exportMe').onclick=exportCsv;$v('printMe').onclick=()=>window.print();
+}
+async function loadProjects(){const {data:d,error}=await sb.from('nl_projects').select('id,title,donor,status,beneficiary,start_date,end_date').order('updated_at',{ascending:false});if(error){$v('meAlert').innerHTML=`<div class="proposal-errors">Не вдалося завантажити проєкти: ${esc(error.message)}. Переконайтеся, що застосована міграція 001.</div>`;$v('projectSelect').innerHTML='<option value="">Немає доступних проєктів</option>';return;}projects=d||[];$v('projectSelect').innerHTML='<option value="">Оберіть проєкт…</option>'+projects.map(p=>`<option value="${p.id}">${esc(p.title)} — ${esc(p.donor)}</option>`).join('');if(!projects.length){$v('meAlert').innerHTML='<div class="proposal-errors" style="background:#fff7ed;border-color:#fdba74"><b>Немає проєктів.</b> Показники, заходи й ризики додаються до проєкту — спершу <a href="portfolio.html?new=1">створіть проєкт у Портфелі</a>.</div>';}else{$v('projectSelect').value=projects[0].id;selected=projects[0].id;await loadAll();}}
+async function loadAll(){if(!selected){$v('projectMeta').textContent='Оберіть проєкт для перегляду показників і заходів.';data={indicators:[],activities:[],risks:[]};render();return;}const p=projects.find(x=>x.id===selected);$v('projectMeta').textContent=p?`${p.donor} · ${p.status}${p.beneficiary?' · '+p.beneficiary:''}`:'';const entries=await Promise.all(Object.entries(TABLES).map(async([k,table])=>{try{const {data:d,error}=await sb.from(table).select('*').eq('project_id',selected).order('created_at',{ascending:false});if(error){const local=(LocalStore.list(table)||[]).filter(r=>String(r.project_id)===String(selected));return [k,local,null,'local'];}return [k,d||[],null,'supabase'];}catch(e){const local=(LocalStore.list(table)||[]).filter(r=>String(r.project_id)===String(selected));return [k,local,null,'local'];}}));const localMode=entries.some(x=>x[3]==='local');if(localMode){$v('meAlert').innerHTML=`<div class="proposal-errors" style="background:#fff7ed;border-color:#fdba74"><b>Локальний режим моніторингу.</b> Частина таблиць недоступна в Supabase — дані зберігаються у цьому браузері. Застосуйте <code>sql/needslist_full.sql</code>.</div>`;}else $v('meAlert').innerHTML='';entries.forEach(([k,d])=>data[k]=d);render();}
+function render(){const inds=data.indicators,acts=data.activities,risks=data.risks,done=acts.filter(a=>a.status==='Виконано').length,late=acts.filter(a=>a.status==='Затримка'||(a.planned_date&&a.planned_date<new Date().toISOString().slice(0,10)&&a.status!=='Виконано')).length,high=risks.filter(r=>r.status!=='Закритий'&&(r.probability==='Висока'||r.impact==='Високий')).length;$v('meKpis').innerHTML=`<article class="portfolio-kpi kpi-click" data-kpi="acts" tabindex="0" role="button"><span>Показників результативності</span><b>${inds.length}</b><small>Зареєстровано для проєкту</small></article><article class="portfolio-kpi kpi-click" data-kpi="high" tabindex="0" role="button"><span>Заходів / етапів</span><b>${acts.length}</b><small>${done} виконано · ${late} потребують уваги</small></article><article class="portfolio-kpi kpi-click" data-kpi="progress" tabindex="0" role="button"><span>Активних ризиків високого рівня</span><b>${high}</b><small>За внутрішньою матрицею ймовірності та впливу</small></article><article class="portfolio-kpi"><span>Середнє виконання заходів</span><b>${acts.length?Math.round(acts.reduce((s,a)=>s+Number(a.progress_percent||0),0)/acts.length):0}%</b><small>За внесеними відсотками</small></article>`; window._meData={inds:data.indicators,acts:data.activities,risks:data.risks}; $v('meKpis').querySelectorAll('.kpi-click').forEach(el=>{el.style.cursor='pointer';el.onclick=()=>openMeKpi(el.dataset.kpi);});
+ $v('indicatorRows').innerHTML=inds.length?inds.map(x=>{const pct=progress(x);return `<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.definition||'')}${x.unit?' · '+esc(x.unit):''}</small></td><td>${num(x.baseline)}</td><td>${num(x.target)}</td><td><b>${num(x.actual)}</b></td><td><div class="me-progress"><i style="width:${pct===null?0:Math.max(0,Math.min(100,pct))}%"></i></div><small>${pct===null?'Не розраховано':pct.toFixed(0)+'%'}</small></td><td>${fmtDate(x.reporting_date)}</td><td>${x.source?`<span title="${esc(x.source)}">${esc(x.source)}</span>`:'—'}</td><td><button class="small ghost" data-edit="indicators:${x.id}">Змінити</button> <button class="small ghost danger" data-del="indicators:${x.id}">Видалити</button></td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Показників ще немає.</td></tr>';
+ $v('activityRows').innerHTML=acts.length?acts.map(x=>`<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.description||'')}</small></td><td>${esc(x.responsible||'—')}</td><td>${fmtDate(x.planned_date)}</td><td>${fmtDate(x.actual_date)}</td><td><span class="project-status ${x.status==='Виконано'?'good':x.status==='Затримка'?'bad':x.status==='У процесі'?'info':''}">${esc(x.status)}</span></td><td><div class="me-progress"><i style="width:${Math.max(0,Math.min(100,Number(x.progress_percent||0)))}%"></i></div><small>${Number(x.progress_percent||0)}%</small></td><td><button class="small ghost" data-edit="activities:${x.id}">Змінити</button> <button class="small ghost danger" data-del="activities:${x.id}">Видалити</button></td></tr>`).join(''):'<tr><td colspan="7" class="muted">Заходів ще немає.</td></tr>';
+ $v('riskRows').innerHTML=risks.length?risks.map(x=>{const level=riskLevel(x);return `<tr><td><b>${esc(x.name)}</b><br><small>${esc(x.mitigation||'')}</small></td><td>${esc(x.probability||'—')}</td><td>${esc(x.impact||'—')}</td><td><span class="project-status ${level==='Високий'?'bad':level==='Середній'?'warn':'good'}">${level}</span></td><td>${esc(x.owner||'—')}</td><td>${esc(x.status||'Відкритий')}</td><td>${fmtDate(x.due_date)}</td><td><button class="small ghost" data-edit="risks:${x.id}">Змінити</button> <button class="small ghost danger" data-del="risks:${x.id}">Видалити</button></td></tr>`}).join(''):'<tr><td colspan="8" class="muted">Ризиків не зареєстровано.</td></tr>';
+ document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{const [t,id]=b.dataset.edit.split(':');openRecord(t,data[t].find(x=>x.id===id))});document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>deleteRecord(...b.dataset.del.split(':')));
+}
+function num(v){return v===null||v===undefined||v===''?'—':Number(v).toLocaleString('uk-UA',{maximumFractionDigits:3})}
+function progress(x){const b=Number(x.baseline),t=Number(x.target),a=Number(x.actual);if(x.baseline===null||x.target===null||x.actual===null||!Number.isFinite(b)||!Number.isFinite(t)||!Number.isFinite(a)||t===b)return null;return x.direction==='Зменшення'?(b-a)/(b-t)*100:(a-b)/(t-b)*100;}
+function riskLevel(r){const score={Низька:1,Середня:2,Висока:3};const n=(score[r.probability]||1)*(score[r.impact]||1);return n>=6?'Високий':n>=3?'Середній':'Низький'}
+function openRecord(type,row=null){if(!selected){toast('Спочатку оберіть проєкт.', 'warn');return;}const cfg=TYPES[type];$v('meType').value=type;$v('meId').value=row?.id||'';$v('meModalTitle').textContent=(row?'Редагувати: ':'Додати: ')+cfg.title;$v('meFormError').hidden=true;$v('meFields').innerHTML=cfg.fields.map(([key,label,kind,required,opts])=>{const wide=kind==='textarea'?' wide':'';let el='';if(kind==='select')el=`<select id="f_${key}" ${required?'required':''}>${opts.map(o=>`<option>${esc(o)}</option>`).join('')}</select>`;else if(kind==='textarea')el=`<textarea id="f_${key}" rows="2" ${required?'required':''}></textarea>`;else el=`<input id="f_${key}" type="${kind}" ${kind==='number'?'step="any"':''} ${required?'required':''}>`;return `<label class="${wide}">${label}${required?' *':''}${el}</label>`}).join('');cfg.fields.forEach(([key,,kind])=>{const el=$v('f_'+key);if(row&&row[key]!==null&&row[key]!==undefined)el.value=row[key];else if(kind==='select'&&key==='direction')el.value='Збільшення';else if(kind==='select'&&key==='status')el.value=type==='activities'?'Не розпочато':'Відкритий';else if(kind==='select'&&key==='probability')el.value='Середня';else if(kind==='select'&&key==='impact')el.value='Середній';else if(kind==='number')el.value=key==='progress_percent'?0:''});$v('meModal').hidden=false;$v('meModal').style.display='flex';document.body.classList.add('modal-open');}
+function closeModal(){$v('meModal').hidden=true;$v('meModal').style.display='none';document.body.classList.remove('modal-open')}
+async function saveRecord(e){e.preventDefault();const type=$v('meType').value,cfg=TYPES[type],table=TABLES[type],rec={project_id:selected};cfg.fields.forEach(([key,,kind])=>{const x=$v('f_'+key).value.trim();rec[key]=kind==='number'?(x===''?null:Number(x)):(x||null)});const errs=[];if(!rec.name)errs.push('Назва є обов’язковою.');if(type==='activities'&&rec.progress_percent!==null&&(!Number.isFinite(rec.progress_percent)||rec.progress_percent<0||rec.progress_percent>100))errs.push('Виконання має бути від 0 до 100%.');if(type==='indicators'&&['baseline','target','actual'].some(k=>rec[k]!==null&&!Number.isFinite(rec[k])))errs.push('Значення індикатора мають бути числами.');if(errs.length){$v('meFormError').innerHTML='<b>Перевірте дані:</b><ul>'+errs.map(esc).map(x=>`<li>${x}</li>`).join('')+'</ul>';$v('meFormError').hidden=false;return;}const id=$v('meId').value;let result;if(id){result=await dataUpdate(table,id,rec);}else{result=await dataInsert(table,{...rec,created_by:user.session.user.id});}if(result.error){$v('meFormError').textContent='Не вдалося зберегти: '+(result.error.message||result.error);$v('meFormError').hidden=false;return;}if(result.source==='local')toast('Збережено локально (хмарна таблиця недоступна)','warn');else toast('Запис збережено','success');closeModal();await loadAll();}
+async function deleteRecord(type,id){if(!confirm('Видалити запис? Цю дію не можна скасувати.'))return;const result=await dataDelete(TABLES[type],id);if(result.error){toast('Не вдалося видалити: '+(result.error.message||result.error), 'error');return;}if(result.source==='local')toast('Видалено локально','warn');await loadAll();}
+function csvCell(x){return '"'+String(x??'').replace(/"/g,'""')+'"'}
+function exportCsv(){if(!selected){toast('Оберіть проєкт для експорту.', 'warn');return;}const rows=[['Тип','Назва','Базове','Ціль','Факт','Одиниця','Дата','Статус','Відповідальний','Джерело / реагування']];data.indicators.forEach(x=>rows.push(['Показник',x.name,x.baseline,x.target,x.actual,x.unit,x.reporting_date,'', '',x.source]));data.activities.forEach(x=>rows.push(['Захід',x.name,'','','','',x.planned_date,x.status,x.responsible,x.evidence_url]));data.risks.forEach(x=>rows.push(['Ризик',x.name,'','','','',x.due_date,x.status,x.owner,x.mitigation]));const csv='\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');const a=document.createElement('a'),u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.href=u;a.download='needslist_monitoring_'+selected+'.csv';a.click();URL.revokeObjectURL(u);}
+</script>
+<div id="kpiModal" class="modal-backdrop" hidden>
+  <div class="modal-card">
+    <div style="display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #e2e8f0"><h3 id="kpiModalTitle" style="margin:0">Деталі</h3><button type="button" class="ghost" id="kpiModalClose">✕</button></div>
+    <div id="kpiModalBody" style="padding:12px 16px"></div>
+  </div>
+</div>
+<style>.kpi-click:hover{box-shadow:0 4px 12px rgba(10,37,64,.12)}.modal-backdrop[hidden]{display:none!important}</style>
+<script>
+
+function closeKpiModal(){
+  const m=document.getElementById('kpiModal')||document.getElementById('historyModal');
+  if(!m)return;
+  m.classList.remove('is-open');
+  const finish=()=>{
+    if(m.classList.contains('is-open'))return;
+    m.hidden=true;m.setAttribute('hidden','');m.style.display='none';
+    document.body.classList.remove('modal-open');
+  };
+  const onEnd=e=>{if(e.target!==m)return;m.removeEventListener('transitionend',onEnd);finish();};
+  m.addEventListener('transitionend',onEnd);
+  setTimeout(finish,280);
+}
+function openKpiModalEl(id){
+  const m=document.getElementById(id||'kpiModal');
+  if(!m)return;
+  m.hidden=false;m.removeAttribute('hidden');m.style.display='flex';
+  document.body.classList.add('modal-open');
+  void m.offsetWidth;
+  requestAnimationFrame(()=>m.classList.add('is-open'));
+}
+document.addEventListener('click',function(e){
+  const t=e.target;
+  if(!t)return;
+  if(t.id==='kpiModalClose'||(t.closest&&t.closest('#kpiModalClose'))){
+    e.preventDefault();e.stopPropagation();closeKpiModal();return;
+  }
+  if(t.id==='kpiModal'){closeKpiModal();}
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){
+    const m=document.getElementById('kpiModal');
+    if(m&&!m.hidden)closeKpiModal();
+  }
+});
+
+function openMeKpi(kind){
+  const D=window._meData||{};
+  const modal=document.getElementById('kpiModal'), title=document.getElementById('kpiModalTitle'), body=document.getElementById('kpiModalBody');
+  if(!modal)return;
+  const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  let h='Деталі', html='';
+  if(kind==='ind'){
+    h='Показники результативності';
+    html='<table><thead><tr><th>Назва</th><th>База</th><th>Ціль</th><th>Факт</th><th>Од.</th></tr></thead><tbody>'+(D.inds||[]).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.baseline)+'</td><td>'+esc(x.target)+'</td><td>'+esc(x.actual)+'</td><td>'+esc(x.unit)+'</td></tr>').join('')+'</tbody></table>';
+  } else if(kind==='acts'||kind==='progress'){
+    h='Заходи / етапи';
+    html='<table><thead><tr><th>Назва</th><th>Статус</th><th>Прогрес %</th><th>План</th></tr></thead><tbody>'+(D.acts||[]).map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.status)+'</td><td>'+esc(x.progress_percent)+'</td><td>'+esc(x.planned_date)+'</td></tr>').join('')+'</tbody></table>';
+  } else if(kind==='high'){
+    h='Ризики високого рівня';
+    const list=(D.risks||[]).filter(r=>r.status!=='Закритий'&&(r.probability==='Висока'||r.impact==='Високий'));
+    html='<table><thead><tr><th>Назва</th><th>Ймовірність</th><th>Вплив</th><th>Статус</th></tr></thead><tbody>'+list.map(x=>'<tr><td>'+esc(x.name)+'</td><td>'+esc(x.probability)+'</td><td>'+esc(x.impact)+'</td><td>'+esc(x.status)+'</td></tr>').join('')+'</tbody></table>';
+  }
+  title.textContent=h;
+  body.innerHTML=html||'<p class="muted">Немає даних</p>';
+  openKpiModalEl();
+}
+/* replaced by closeKpiModal */
+</script>
+</body></html>

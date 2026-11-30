@@ -1,0 +1,243 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Мої потреби — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css"><meta name="theme-color" content="#0a2540">
+<script>
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+  }
+</script>
+<script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+</head><body>
+<header id="top"></header>
+<main class="enterprise-main">
+  <div class="page-head">
+    <h2>Ініціатор: <span id="initiator"></span></h2>
+    <span id="rowsCounter" class="badge-info">Позицій у переліку: 0</span>
+  </div>
+
+  <form id="f" class="card">
+    <div class="grid">
+      <label>Сектор потреби*
+        <select id="sector" required><option value="">Оберіть сектор…</option></select>
+      </label>
+      <label>Одиниці виміру*<input id="unit" required placeholder="шт., компл., м…"></label>
+      <label>Кількість*<input id="quantity" type="number" min="0.01" step="0.01" required></label>
+      <label>Вартість одиниці, USD*<input id="price" type="number" min="0" step="0.01" required></label>
+      <label id="totalWrap">Сукупна вартість, USD<input id="total" readonly></label>
+      <label>Терміновість*
+        <select id="urgency"><option>нагальна</option><option>термінова</option><option>перспективна</option></select>
+      </label>
+      <label>Країна виробник (пошук зі списку)
+        <input id="country" placeholder="Почніть вводити назву країни…">
+      </label>
+      <label>Виробники (назви підприємств)<input id="manufacturers" placeholder="Наприклад: Siemens, ABB…"></label>
+      <label>Тривалість реалізації<input id="duration" placeholder="Наприклад: 24 місяці / 24 months"></label>
+      <label>Виконавець (заявник)<input id="executor" placeholder="Назва установи / підприємства"></label>
+      <label>Контактна особа<input id="contact" placeholder="ПІБ, посада, e-mail / телефон"></label>
+    </div>
+
+    <div class="bilingual-blocks">
+      <fieldset class="lang-block">
+        <legend>🇺🇦 Блок 1: Українська версія (основна)</legend>
+        <label>Найменування потреби (UA)*<input id="name" required placeholder="Повна назва обладнання або ресурсу"></label>
+        <label>Технічні характеристики (UA)<textarea id="specs" rows="2" placeholder="Потужність, габарити, стандарти, комплектація"></textarea></label>
+        <label>Обґрунтування потреби (UA, до 500 знаків)<textarea id="justification" maxlength="500" rows="3"></textarea><small id="cnt">0/500</small></label>
+      </fieldset>
+
+      <fieldset class="lang-block">
+        <legend>🇬🇧 Block 2: English version (for international partners)</legend>
+        <label>Requirement name (EN)<input id="name_en" placeholder="Full equipment or resource title in English"></label>
+        <label>Technical specifications (EN)<textarea id="specs_en" rows="2" placeholder="Capacity, dimensions, standards, configuration"></textarea></label>
+        <label>Justification (EN, up to 500 chars)<textarea id="justification_en" maxlength="500" rows="3"></textarea><small id="cnt_en">0/500</small></label>
+      </fieldset>
+    </div>
+
+    <div class="bar" style="margin-top:14px;margin-bottom:0">
+      <button type="submit">Зберегти позицію</button>
+      <button type="button" id="cancel" class="ghost">Скасувати редагування</button>
+    </div>
+  </form>
+
+  <div id="list" class="wrap card"></div>
+  <div id="listPager"></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+let U, editId = null, rows = [], sectors = [];
+let page = 1, pageSize = 25;
+const hideTotal = Boolean(APP_CONFIG?.RULES?.HIDE_TOTAL_COST_FOR_ENTERPRISE);
+const v = id => $(id).value.trim();
+
+(async () => {
+  U = await requireUser('enterprise'); if (!U) return;
+  topbar(U);
+  $('initiator').textContent = U.profile.enterprises?.name || 'Підприємство';
+  if (hideTotal && $('totalWrap')) $('totalWrap').hidden = true;
+  attachCountryCombobox($('country'));
+  await loadSectors();
+  await load();
+})();
+
+async function loadSectors() {
+  const { data } = await sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua');
+  sectors = (Array.isArray(data) && data.length) ? data : FALLBACK_SECTORS;
+  $('sector').innerHTML = '<option value="" disabled selected>— Оберіть сектор потреби —</option>' +
+    sectors.map(s => `<option value="${esc(s.id)}">${esc(sectorFullName(s, 'uk'))}</option>`).join('');
+}
+
+const calc = () => {
+  if ($('total')) $('total').value = fmt((+$('quantity').value || 0) * (+$('price').value || 0));
+};
+$('quantity').oninput = $('price').oninput = calc;
+$('justification').oninput = () => $('cnt').textContent = $('justification').value.length + '/500';
+$('justification_en').oninput = () => $('cnt_en').textContent = $('justification_en').value.length + '/500';
+
+function reset() {
+  editId = null;
+  $('f').reset();
+  calc();
+  $('cnt').textContent = '0/500';
+  $('cnt_en').textContent = '0/500';
+}
+$('cancel').onclick = reset;
+
+$('f').onsubmit = async e => {
+  e.preventDefault();
+  const sectorVal = $('sector').value;
+  // Support both numeric and UUID sector ids
+  const parsedSectorId = sectorVal || null;
+  const rec = {
+    sector_id: parsedSectorId,
+    name: v('name'),
+    name_en: v('name_en') || null,
+    unit: v('unit'),
+    quantity: +v('quantity'),
+    specs: v('specs') || null,
+    specs_en: v('specs_en') || null,
+    unit_price_usd: +v('price'),
+    urgency: v('urgency'),
+    justification: v('justification') || null,
+    justification_en: v('justification_en') || null,
+    origin_country: v('country') || null,
+    manufacturers: v('manufacturers') || null,
+    implementation_duration: v('duration') || null,
+    executor: v('executor') || null,
+    contact_person: v('contact') || null,
+    status: 'approved'
+  };
+  if (!rec.name || !rec.unit || !rec.quantity || rec.unit_price_usd < 0) {
+    toast('Заповніть обовʼязкові поля коректно', 'warn');
+    return;
+  }
+  const { error } = editId
+    ? await sb.from('nl_needs').update(rec).eq('id', editId)
+    : await sb.from('nl_needs').insert({ ...rec, enterprise_id: U.profile.enterprise_id, created_by: U.session.user.id });
+  if (error) {
+    toast(error.message || 'Не вдалося зберегти', 'error');
+    return;
+  }
+  toast(editId ? 'Позицію оновлено' : 'Позицію додано', 'success');
+  reset();
+  await load();
+};
+
+async function load() {
+  setStatus($('list'), { loading: true });
+  const { data, error } = await sb.from('nl_needs').select('*').order('created_at', { ascending: false });
+  if (error) {
+    setStatus($('list'), { error: 'Помилка завантаження переліку: ' + error.message });
+    return;
+  }
+  rows = data || [];
+  $('rowsCounter').textContent = 'Позицій у переліку: ' + rows.length;
+  renderListPage();
+}
+
+function renderListPage() {
+  const secMap = Object.fromEntries(sectors.map(s => [String(s.id), sectorFullName(s, 'uk')]));
+  const state = paginate(rows, page, pageSize);
+  page = state.page;
+  const slice = state.slice;
+  const colSpan = hideTotal ? 7 : 8;
+
+  $('list').innerHTML = '<div class="table-wrap"><table><thead><tr>' +
+    '<th>Сектор</th><th>Потреба (UA / EN)</th><th>К-сть</th><th class="r">Ціна, USD</th>' +
+    (hideTotal ? '' : '<th class="r">Сума, USD</th>') +
+    '<th>Терміновість</th><th>Країна / виробники</th><th>Дії</th>' +
+  '</tr></thead><tbody>' +
+    (slice.length ? slice.map(n => '<tr>' +
+      '<td>' + esc(secMap[String(n.sector_id)] || 'Не визначено') + '</td>' +
+      '<td><div><b>' + esc(n.name) + '</b>' + (n.justification ? '<br><small>' + esc(n.justification) + '</small>' : '') + '</div>' +
+        ((n.name_en || n.justification_en) ? '<div class="en-subblock"><b>' + esc(n.name_en || '') + '</b>' + (n.justification_en ? '<br><small>' + esc(n.justification_en) + '</small>' : '') + '</div>' : '') +
+      '</td>' +
+      '<td>' + esc(n.quantity) + ' ' + esc(n.unit || '') + '</td>' +
+      '<td class="r">' + fmt(n.unit_price_usd) + '</td>' +
+      (hideTotal ? '' : '<td class="r">' + fmt(n.total_usd) + '</td>') +
+      '<td>' + esc(n.urgency) + '</td>' +
+      '<td>' + esc(n.origin_country || '—') + '<br><small>' + esc(n.manufacturers || '') + '</small></td>' +
+      '<td style="white-space:nowrap">' +
+        '<button type="button" class="ghost small" data-edit="' + esc(n.id) + '">Змінити</button> ' +
+        '<button type="button" class="danger small" data-del="' + esc(n.id) + '">✕</button>' +
+      '</td></tr>').join('') :
+      '<tr><td colspan="' + colSpan + '" class="muted">Позицій ще немає. Заповніть форму вище та натисніть «Зберегти позицію».</td></tr>') +
+    '</tbody>' +
+    (hideTotal || !rows.length ? '' : '<tfoot><tr><th colspan="4">Разом (усі)</th><th class="r">' + fmt(rows.reduce((a, n) => a + money(n.total_usd), 0)) + '</th><th colspan="3"></th></tr></tfoot>') +
+  '</table></div>';
+
+  $('list').querySelectorAll('[data-edit]').forEach(btn => {
+    btn.onclick = () => edit(btn.getAttribute('data-edit'));
+  });
+  $('list').querySelectorAll('[data-del]').forEach(btn => {
+    btn.onclick = () => del(btn.getAttribute('data-del'));
+  });
+
+  renderPagination($('listPager'), state, (p, ps) => {
+    page = p;
+    pageSize = ps;
+    renderListPage();
+  });
+}
+
+function edit(id) {
+  const n = rows.find(x => String(x.id) === String(id));
+  if (!n) return;
+  editId = id;
+  $('sector').value = n.sector_id || '';
+  $('name').value = n.name || '';
+  $('name_en').value = n.name_en || '';
+  $('unit').value = n.unit || '';
+  $('quantity').value = n.quantity || '';
+  $('price').value = n.unit_price_usd || '';
+  $('urgency').value = n.urgency || 'нагальна';
+  $('country').value = n.origin_country || '';
+  $('manufacturers').value = n.manufacturers || '';
+  $('duration').value = n.implementation_duration || '';
+  $('executor').value = n.executor || '';
+  $('contact').value = n.contact_person || '';
+  $('specs').value = n.specs || '';
+  $('specs_en').value = n.specs_en || '';
+  $('justification').value = n.justification || '';
+  $('justification_en').value = n.justification_en || '';
+  calc();
+  $('cnt').textContent = $('justification').value.length + '/500';
+  $('cnt_en').textContent = $('justification_en').value.length + '/500';
+  scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+async function del(id) {
+  if (!(await confirmAsync('Видалити позицію?'))) return;
+  const { error } = await sb.from('nl_needs').delete().eq('id', id);
+  if (error) {
+    toast(error.message || 'Не вдалося видалити', 'error');
+    return;
+  }
+  toast('Позицію видалено', 'success');
+  await load();
+}
+</script></body></html>

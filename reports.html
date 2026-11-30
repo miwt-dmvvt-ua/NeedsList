@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Звіти та міжнародні запити — NeedsList</title><link rel="stylesheet" href="assets/css/style.css"><link rel="stylesheet" href="assets/css/ui-polish.css">
+<meta name="theme-color" content="#0a2540">
+<script>
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    const l = document.createElement('link');
+    l.rel = 'manifest';
+    l.href = 'manifest.webmanifest';
+    document.head.appendChild(l);
+  }
+</script>
+<script src="assets/js/pwa.js" defer></script>
+<script src="assets/js/ui-motion.js" defer></script>
+</head>
+<body>
+<header id="top"></header>
+<main class="report-main">
+<section class="card grid noprint report-controls">
+  <label>Формат документа
+    <select id="profile">
+      <option value="international">Міжнародний проєкт / донорський звіт</option>
+      <option value="register">Реєстр потреб (табличний)</option>
+    </select>
+  </label>
+  <label>Профіль міжнародного партнера
+    <select id="donorProfile">
+      <option value="generic">Універсальний донорський формат</option>
+      <option value="undp">UNDP — Results-Based Management</option>
+      <option value="eu">Європейський Союз — External Action</option>
+      <option value="wb">World Bank — Investment Project Financing</option>
+      <option value="imo">IMO — Technical Cooperation</option>
+    </select>
+  </label>
+  <label>Назва проєкту / програми<input id="project" placeholder="Наприклад: Recovery of Maritime Transport"></label>
+  <label>Ідентифікатор проєкту<input id="projectId" placeholder="Project ID / Reference"></label>
+  <label>Звітний період<input id="period" placeholder="01.01.2026 – 31.12.2026"></label>
+  <label>Тривалість проєкту<input id="duration" placeholder="Наприклад: 24 months"></label>
+  <label>Виконавець / координатор<input id="implementer" placeholder="Implementing partner / lead agency"></label>
+  <label>Контактна особа<input id="contact" placeholder="ПІБ, посада, e-mail"></label>
+  <label class="wide">Мета / очікуваний результат проєкту<textarea id="objective" rows="2" placeholder="Project objective / intended outcome"></textarea></label>
+  <div id="profileFields" class="wide profile-fields"></div>
+
+  <label>Мова звіту<select id="lang"><option value="en">English</option><option value="uk">Українська</option></select></label>
+  <label>Куди подавати (заповнюється при відборі)<select id="dest"></select></label>
+  <label>Підприємство<select id="ent"></select></label>
+  <label>Сектор<select id="sec"></select></label>
+  <label>Терміновість<select id="urg"><option value="">Усі</option><option>нагальна</option><option>термінова</option><option>перспективна</option></select></label>
+  <label>Статус<select id="st"><option value="">Усі статуси</option><option value="approved">Активна / схвалена</option><option value="new">Подана</option><option value="rejected">Уточнення</option></select></label>
+  <label>Сума позиції від, USD<input id="min" type="number" min="0" step="0.01"></label>
+  <label>Сума позиції до, USD<input id="max" type="number" min="0" step="0.01"></label>
+
+  <div class="wide report-actions">
+    <button type="button" id="go">Сформувати звіт (за обраними)</button>
+    <button type="button" id="xl" class="btn-excel">Excel (обрані)</button>
+    <button type="button" id="csv" class="ghost">CSV (обрані)</button>
+    <button type="button" id="pdfBtn" class="btn-pdf">PDF (обрані)</button>
+    <button type="button" id="wordBtn" class="btn-word">Word (обрані)</button>
+    <button type="button" id="pr" class="ghost">Друк</button>
+    <button type="button" id="qaLink" class="ghost" hidden>Контроль якості заявок</button>
+  </div>
+
+  <div class="wide">
+    <div class="bar" style="justify-content:space-between;align-items:center">
+      <span id="repSelInfo" class="badge-info">Відфільтровано: 0 · Обрано галочками: 0</span>
+      <div>
+        <button type="button" id="repSelectAll" class="ghost small">Обрати всі</button>
+        <button type="button" id="repClearAll" class="ghost small">Зняти вибір</button>
+      </div>
+    </div>
+    <div id="repPickerTable" class="wrap"></div>
+  </div>
+</section>
+<div id="out" aria-live="polite"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+const T = {
+  en: { title: 'Needs Assessment and Resource Requirements', subtitle: 'Consolidated needs overview', summary: 'Executive Summary', register: 'Detailed Needs Register', sector: 'Sector Overview', enterprise: 'Submitting Entities', priority: 'Priority Breakdown', method: 'Scope and Methodology', scope: 'Reporting Scope', items: 'Number of requirements', amount: 'Total estimated amount', approved: 'Active requirements', urgent: 'Immediate priority', total: 'TOTAL', destination: 'Submission channel', generated: 'Date of issue', project: 'Project / programme', noData: 'No records match the selected criteria.', disclaimer: 'This document consolidates information submitted by participating entities. Cost estimates and technical descriptions are based on the information available in the register and have not been independently validated unless stated otherwise.', priorityNames: { 'нагальна': 'Immediate', 'термінова': 'Urgent', 'перспективна': 'Prospective' }, none: 'Not specified', unit: 'Unit', qty: 'Quantity', unitPrice: 'Unit price (USD)', totalPrice: 'Total (USD)', specs: 'Technical specifications', justification: 'Needs justification', country: 'Manufacturing country', manufacturers: 'Potential manufacturers', sectorCol: 'Sector', entity: 'Entity', need: 'Description of need' },
+  uk: { title: 'Оцінка потреб та ресурсні потреби', subtitle: 'Зведений огляд потреб', summary: 'Резюме', register: 'Детальний перелік потреб', sector: 'Огляд за секторами', enterprise: 'Підприємства-заявники', priority: 'Розподіл за терміновістю', method: 'Обсяг та методологія', scope: 'Параметри звіту', items: 'Кількість потреб', amount: 'Загальна орієнтовна вартість', approved: 'Активні потреби', urgent: 'Нагальні потреби', total: 'РАЗОМ', destination: 'Канал подання', generated: 'Дата формування', project: 'Проєкт / програма', noData: 'За вибраними критеріями записів не знайдено.', disclaimer: 'Документ узагальнює інформацію, подану підприємствами-учасниками. Вартісні оцінки та технічні описи наведено за даними реєстру; незалежна перевірка цих відомостей не здійснювалася, якщо інше прямо не зазначено.', priorityNames: { 'нагальна': 'Нагальна', 'термінова': 'Термінова', 'перспективна': 'Перспективна' }, none: 'Не визначено', unit: 'Од. виміру', qty: 'Кількість', unitPrice: 'Ціна одиниці (USD)', totalPrice: 'Сума (USD)', specs: 'Технічні характеристики', justification: 'Обґрунтування потреби', country: 'Країна виробник', manufacturers: 'Потенційні виробники', sectorCol: 'Сектор', entity: 'Підприємство', need: 'Найменування потреби' }
+};
+const URG_EN = { 'нагальна': 'Immediate', 'термінова': 'Urgent', 'перспективна': 'Prospective' };
+let U, filteredRows = [], selectedIds = new Set(), destMap = {}, entMap = {}, secMap = {};
+const val = id => $(id).value;
+
+(async () => {
+  U = await requireUser(); if (!U) return; topbar(U);
+  if (U.profile.role === 'admin') { $('qaLink').hidden = false; $('qaLink').onclick = () => location.href = 'qa.html'; }
+  const [e, s, d] = await Promise.all([
+    sb.from('nl_enterprises').select('id,name,name_en').order('name'),
+    sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua'),
+    sb.from('nl_destinations').select('*').order('name')
+  ]);
+  const sList = (Array.isArray(s.data) && s.data.length) ? s.data : FALLBACK_SECTORS;
+  (e.data || []).forEach(x => entMap[String(x.id)] = x);
+  sList.forEach(x => secMap[String(x.id)] = x);
+  (d.data || []).forEach(x => destMap[String(x.id)] = x);
+
+  const opts = (arr, first, fn) => `<option value="">${first}</option>` + arr.map(x => `<option value="${esc(x.id)}">${esc(fn(x))}</option>`).join('');
+  $('dest').innerHTML = opts(d.data || [], '', x => x.name);
+  $('dest').value = '';
+  $('ent').innerHTML = opts(e.data || [], 'Усі підприємства', x => x.name);
+  $('sec').innerHTML = opts(sList, 'Усі сектори', x => sectorFullName(x, 'uk'));
+
+  if (U.profile.role !== 'admin') { $('ent').value = U.profile.enterprise_id || ''; $('ent').disabled = true; }
+  $('go').onclick = render;
+  $('lang').onchange = () => { renderProfileFields(); renderPickerTable(); render(); };
+  $('profile').onchange = render;
+  $('donorProfile').onchange = () => { renderProfileFields(); render(); };
+  $('xl').onclick = () => exp('xlsx');
+  $('csv').onclick = () => exp('csv');
+  $('pr').onclick = () => window.print();
+  if ($('pdfBtn')) $('pdfBtn').onclick = () => exportNeedsPdf();
+  if ($('wordBtn')) $('wordBtn').onclick = () => exportNeedsWord();
+  $('repSelectAll').onclick = () => { selectedIds = new Set(filteredRows.map(n => String(n.id))); renderPickerTable(); render(); };
+  $('repClearAll').onclick = () => { selectedIds = new Set(); renderPickerTable(); render(); };
+
+  ['dest', 'ent', 'sec', 'urg', 'st', 'min', 'max'].forEach(id => $(id).addEventListener('change', fetchFiltered));
+  renderProfileFields();
+  await fetchFiltered();
+})();
+
+let activeDonorProfile = 'generic';
+const PROFILE_INPUTS = {};
+const PROFILE_META = {
+  generic: { name: 'Universal donor format', nameUk: 'Універсальний донорський формат', fields: [['approach', 'Підхід / компонент проєкту', 'Project approach / component', 'textarea'], ['risks', 'Ризики та заходи реагування', 'Key risks and mitigation measures', 'textarea'], ['sustainability', 'Стійкість результатів', 'Sustainability of results', 'textarea']] },
+  undp: { name: 'UNDP Results-Based Management profile', nameUk: 'Профіль UNDP — управління, орієнтоване на результати', fields: [['outcome', 'Outcome / результат вищого рівня', 'Outcome statement', 'textarea'], ['outputs', 'Outputs / безпосередні результати', 'Outputs / deliverables', 'textarea'], ['indicators', 'Показники, базові та цільові значення', 'Indicators; baseline; target; actual value', 'textarea'], ['verification', 'Джерела перевірки результатів', 'Means / sources of verification', 'textarea'], ['risks', 'Реєстр ризиків: подія, ймовірність, вплив, власник, реагування', 'Risk log: event, likelihood, impact, owner, treatment', 'textarea'], ['lessons', 'Висновки та засвоєні уроки', 'Lessons learned', 'textarea']] },
+  eu: { name: 'EU External Action profile', nameUk: 'Профіль ЄС — зовнішня діяльність', fields: [['action', 'Опис дії та робочі пакети', 'Action description and work packages', 'textarea'], ['results', 'Очікувані результати та індикатори', 'Expected results and indicators', 'textarea'], ['budget', 'Бюджетні категорії / орієнтовний розподіл', 'Budget headings / indicative allocation', 'textarea'], ['procurement', 'План закупівель: предмет, лот, процедура, строки', 'Procurement plan: subject, lot, procedure, timeline', 'textarea'], ['crosscutting', 'Наскрізні питання: рівність, довкілля, клімат, доступність', 'Cross-cutting issues: equality, environment, climate, accessibility', 'textarea'], ['cofinancing', 'Співфінансування та внески партнерів', 'Co-financing and partner contributions', 'textarea']] },
+  wb: { name: 'World Bank IPF profile', nameUk: 'Профіль Світового банку — інвестиційне фінансування проєктів', fields: [['component', 'Компонент / підкомпонент проєкту', 'Project component / subcomponent', 'textarea'], ['implementation', 'Стан реалізації та ключові етапи', 'Implementation status and key milestones', 'textarea'], ['procurement', 'План закупівель: категорія, метод, пакет, статус', 'Procurement plan: category, method, package, status', 'textarea'], ['esf', 'Екологічні та соціальні ризики / заходи', 'Environmental and social risks / measures', 'textarea'], ['financial', 'Фінансове виконання та джерела фінансування', 'Financial implementation and financing sources', 'textarea'], ['constraints', 'Проблеми реалізації та коригувальні заходи', 'Implementation issues and corrective actions', 'textarea']] },
+  imo: { name: 'IMO Technical Cooperation profile', nameUk: 'Профіль ІМО — технічне співробітництво', fields: [['instrument', 'Інструменти ІМО / конвенції та кодекси, яких стосується потреба', 'Relevant IMO instruments / conventions and codes', 'textarea'], ['gap', 'Виявлена прогалина спроможності / технічна потреба', 'Identified capacity gap / technical need', 'textarea'], ['beneficiaries', 'Країна, установи та цільові бенефіціари', 'Country, institutions and target beneficiaries', 'textarea'], ['assistance', 'Запитувана технічна допомога: експертиза, навчання, обладнання', 'Requested technical assistance: expertise, training, equipment', 'textarea'], ['outputs', 'Очікувані результати та показники спроможності', 'Expected outputs and capacity indicators', 'textarea'], ['sustainability', 'Національна відповідальність і сталість після завершення допомоги', 'National ownership and post-assistance sustainability', 'textarea']] }
+};
+
+function renderProfileFields() {
+  const previous = PROFILE_META[activeDonorProfile];
+  if (previous) previous.fields.forEach(f => { const el = $('pf_' + f[0]); if (el) (PROFILE_INPUTS[activeDonorProfile] ??= {})[f[0]] = el.value; });
+  const key = val('donorProfile') || 'generic', p = PROFILE_META[key], en = val('lang') === 'en'; activeDonorProfile = key;
+  $('profileFields').innerHTML = `<div class="profile-heading"><b>${en ? p.name : p.nameUk}</b><span>${en ? 'Profile-specific reporting information. Empty fields will be clearly marked as not provided.' : 'Дані для профілю партнера. Незаповнені поля будуть позначені як такі, що не надані.'}</span></div><div class="profile-field-grid">${p.fields.map(f => `<label>${en ? f[2] : f[1]}<textarea id="pf_${f[0]}" rows="2" placeholder="${en ? 'Not provided unless completed' : 'Заповніть за наявності інформації'}">${esc(PROFILE_INPUTS[key]?.[f[0]] || '')}</textarea></label>`).join('')}</div>`;
+}
+
+function profileValues() {
+  const p = PROFILE_META[val('donorProfile') || 'generic'];
+  return p.fields.map(f => ({ key: f[0], label: val('lang') === 'en' ? f[2] : f[1], value: $('pf_' + f[0])?.value.trim() || '' }));
+}
+
+function donorSection(lg) {
+  const p = PROFILE_META[val('donorProfile') || 'generic'], vals = profileValues(), en = lg === 'en';
+  const name = en ? p.name : p.nameUk;
+  return `<section class="report-section donor-profile-section"><h2>08 · ${en ? 'Partner-specific reporting profile' : 'Профіль звітності партнера'}: ${esc(name)}</h2><p class="muted">${en ? 'This is a structured working profile, not a substitute for the donor’s signed grant agreement, official template or portal requirements.' : 'Це структурований робочий профіль, а не заміна підписаної грантової угоди, офіційного шаблону чи вимог порталу донора.'}</p><table class="summary-table"><thead><tr><th>${en ? 'Required reporting element' : 'Елемент звітності'}</th><th>${en ? 'Information provided' : 'Надана інформація'}</th></tr></thead><tbody>${vals.map(x => `<tr><td>${esc(x.label)}</td><td>${x.value ? esc(x.value).replace(/\n/g, '<br>') : `<span class="missing">${en ? 'Not provided in the source register / report inputs' : 'Не надано в реєстрі / параметрах звіту'}</span>`}</td></tr>`).join('')}</tbody></table></section>`;
+}
+
+async function fetchFiltered() {
+  let q = sb.from('nl_needs').select('*,enterprises:nl_enterprises(name,name_en),sectors:nl_sectors(code,name_ua,name_en)');
+  if (val('dest')) q = q.contains('destination_ids', [+val('dest')]);
+  if (val('ent')) q = q.eq('enterprise_id', val('ent'));
+  if (val('sec')) q = q.eq('sector_id', val('sec'));
+  if (val('urg')) q = q.eq('urgency', val('urg'));
+  if (val('st')) q = q.eq('status', val('st'));
+  if (val('min')) q = q.gte('total_usd', +val('min'));
+  if (val('max')) q = q.lte('total_usd', +val('max'));
+  const { data: d, error } = await q;
+  if (error) { toast(error.message, 'error'); return; }
+  filteredRows = (d || []).sort((a, b) => sectorFullName(a.sectors, 'uk').localeCompare(sectorFullName(b.sectors, 'uk')) || (a.enterprises?.name || '').localeCompare(b.enterprises?.name || ''));
+  selectedIds = new Set(filteredRows.map(n => String(n.id)));
+  renderPickerTable();
+  render();
+}
+
+function getSelectedData() {
+  return filteredRows.filter(n => selectedIds.has(String(n.id)));
+}
+
+function renderPickerTable() {
+  const lg = val('lang');
+  const activeCount = filteredRows.filter(n => selectedIds.has(String(n.id))).length;
+  $('repSelInfo').textContent = `Відфільтровано: ${filteredRows.length} · Обрано галочками: ${activeCount}`;
+  if (!filteredRows.length) {
+    $('repPickerTable').innerHTML = '<p class="muted">За вибраними фільтрами позицій немає.</p>';
+    return;
+  }
+  $('repPickerTable').innerHTML = `<table><thead><tr>
+    <th style="width:36px;text-align:center"><input type="checkbox" id="repChkAll" ${activeCount === filteredRows.length ? 'checked' : ''}></th>
+    <th>Підприємство</th><th>Сектор</th><th>Потреба</th><th>К-сть</th><th class="r">Сума, USD</th><th>Терміновість</th>
+  </tr></thead><tbody>${filteredRows.map(n => `<tr data-id="${n.id}">
+    <td style="text-align:center"><input type="checkbox" class="rep-chk" data-id="${n.id}" ${selectedIds.has(String(n.id)) ? 'checked' : ''}></td>
+    <td>${esc(entityName(n, lg))}</td>
+    <td>${esc(sectorName(n, lg))}</td>
+    <td><b>${esc(needName(n, lg))}</b></td>
+    <td>${esc(n.quantity)} ${esc(n.unit || '')}</td>
+    <td class="r">${fmt(n.total_usd)}</td>
+    <td>${esc(priority(n, lg))}</td>
+  </tr>`).join('')}</tbody></table>`;
+
+  $('repChkAll').onchange = () => {
+    selectedIds = $('repChkAll').checked ? new Set(filteredRows.map(n => String(n.id))) : new Set();
+    renderPickerTable();
+    render();
+  };
+  $('repPickerTable').querySelectorAll('.rep-chk').forEach(cb => {
+    cb.onchange = () => {
+      cb.checked ? selectedIds.add(cb.dataset.id) : selectedIds.delete(cb.dataset.id);
+      renderPickerTable();
+      render();
+    };
+  });
+}
+
+const entityName = (n, lg) => lg === 'en' ? (n.enterprises?.name_en || n.enterprises?.name || '') : n.enterprises?.name || '';
+const sectorName = (n, lg) => sectorFullName(n.sectors, lg);
+const needName = (n, lg) => lg === 'en' ? (n.name_en || n.name) : n.name;
+const priority = (n, lg) => lg === 'en' ? URG_EN[n.urgency] || n.urgency : T[lg].priorityNames[n.urgency] || n.urgency;
+
+function rows(lg, listData) {
+  return listData.map((n, i) => [
+    i + 1,
+    entityName(n, lg),
+    needName(n, lg),
+    n.unit,
+    +n.quantity,
+    lg === 'en' ? (n.specs_en || n.specs || '') : (n.specs || ''),
+    +n.unit_price_usd,
+    +n.total_usd,
+    priority(n, lg),
+    lg === 'en' ? (n.justification_en || n.justification || '') : (n.justification || ''),
+    n.origin_country || '',
+    n.manufacturers || '',
+    sectorName(n, lg)
+  ]);
+}
+
+function grouped(keyFn, listData) {
+  const m = new Map();
+  listData.forEach(n => {
+    const k = keyFn(n) || '—';
+    const a = m.get(k) || { count: 0, sum: 0 };
+    a.count++; a.sum += Number(n.total_usd || 0);
+    m.set(k, a);
+  });
+  return [...m.entries()].map(([name, v]) => ({ name, ...v })).sort((a, b) => b.sum - a.sum);
+}
+
+function render() {
+  const selectedData = getSelectedData();
+  const lg = val('lang'), t = T[lg], list = rows(lg, selectedData);
+  const total = selectedData.reduce((a, n) => a + Number(n.total_usd || 0), 0);
+  const approved = selectedData.filter(n => n.status === 'approved').length;
+  const immediate = selectedData.filter(n => n.urgency === 'нагальна').length;
+  const dest = destMap[String(val('dest'))], project = val('project').trim();
+  const cols = lg === 'en'
+    ? ['#', t.entity, t.need, t.unit, t.qty, t.specs, t.unitPrice, t.totalPrice, 'Priority', t.justification, t.country, t.manufacturers, t.sectorCol]
+    : ['№', t.entity, t.need, t.unit, t.qty, t.specs, t.unitPrice, t.totalPrice, 'Терміновість', t.justification, t.country, t.manufacturers, t.sectorCol];
+
+  const sumTable = (title, arr) => `<section class="report-section"><h2>${title}</h2><table class="summary-table"><thead><tr><th>${t.entity}</th><th>${lg === 'en' ? 'Items' : 'Позицій'}</th><th>${t.totalPrice}</th></tr></thead><tbody>${arr.map(x => `<tr><td>${esc(x.name)}</td><td>${x.count}</td><td class="num">${fmt(x.sum)}</td></tr>`).join('') || `<tr><td colspan="3">—</td></tr>`}</tbody></table></section>`;
+  const priorityRows = ['нагальна', 'термінова', 'перспективна'].map(k => {
+    const a = selectedData.filter(n => n.urgency === k);
+    return { name: t.priorityNames[k], count: a.length, sum: a.reduce((v, n) => v + Number(n.total_usd || 0), 0) };
+  });
+  const sectorGroups = grouped(n => sectorName(n, lg), selectedData);
+  const entityGroups = grouped(n => entityName(n, lg), selectedData);
+  const table = `<div class="table-scroll"><table class="needs-register"><thead><tr>${cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${list.map(r => `<tr>${r.map((c, i) => `<td class="${[4, 6, 7].includes(i) ? 'num' : ''}">${[6, 7].includes(i) ? fmt(c) : esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="13">${t.noData}</td></tr>`}</tbody><tfoot><tr><th colspan="7">${t.total}</th><th class="num">${fmt(total)}</th><th colspan="5"></th></tr></tfoot></table></div>`;
+  const register = val('profile') === 'register';
+
+  $('out').innerHTML = `<article class="report-document ${register ? 'register-document' : ''}">
+    <header class="report-cover">
+      <div class="report-kicker">${lg === 'en' ? 'RESOURCE MOBILIZATION · NEEDS ASSESSMENT' : 'ЗАЛУЧЕННЯ РЕСУРСІВ · ОЦІНКА ПОТРЕБ'}</div>
+      <h1>${t.title}</h1><p class="report-subtitle">${t.subtitle}</p>
+      <div class="cover-meta">
+        <div><span>${t.project}</span><b>${esc(project || '—')}</b></div>
+        <div><span>${t.destination}</span><b>${esc(dest?.name || '—')}</b></div>
+        <div><span>${t.generated}</span><b>${new Date().toLocaleDateString(lg === 'en' ? 'en-GB' : 'uk-UA')}</b></div>
+        <div><span>${lg === 'en' ? 'Document status' : 'Статус документа'}</span><b>${register ? (lg === 'en' ? 'Data register' : 'Реєстр даних') : (lg === 'en' ? 'Consolidated project report' : 'Зведений проєктний звіт')}</b></div>
+      </div>
+      <div class="report-total"><span>${t.amount}</span><strong>${fmt(total)} USD</strong><small>${selectedData.length} ${lg === 'en' ? 'requirements' : 'позицій'}</small></div>
+    </header>
+    ${register ? '' : `<section class="report-section executive"><h2>01 · ${t.summary}</h2><p>${lg === 'en' ? `Selected ${selectedData.length} requirements with a combined estimated value of USD ${fmt(total)}. ${immediate} requirements are marked as immediate priority.` : `Відібрано ${selectedData.length} потреб на загальну орієнтовну суму ${fmt(total)} USD. ${immediate} позицій мають нагальну терміновість.`}</p><div class="summary-metrics"><div><b>${selectedData.length}</b><span>${t.items}</span></div><div><b>${fmt(total)} USD</b><span>${t.amount}</span></div><div><b>${approved}</b><span>${t.approved}</span></div><div><b>${immediate}</b><span>${t.urgent}</span></div></div></section>
+    <section class="report-section"><h2>02 · ${t.scope}</h2><div class="scope-grid"><div><span>${lg === 'en' ? 'Destination' : 'Адресат'}</span><b>${esc(dest?.name || '—')}</b></div><div><span>${lg === 'en' ? 'Enterprise' : 'Підприємство'}</span><b>${esc(val('ent') ? entMap[String(val('ent'))]?.name : '—')}</b></div><div><span>${lg === 'en' ? 'Sector' : 'Сектор'}</span><b>${esc(val('sec') ? sectorFullName(secMap[String(val('sec'))], lg) : '—')}</b></div><div><span>${lg === 'en' ? 'Priority' : 'Терміновість'}</span><b>${esc(val('urg') || (lg === 'en' ? 'All' : 'Усі'))}</b></div><div><span>${lg === 'en' ? 'Status' : 'Статус'}</span><b>${esc(val('st') || (lg === 'en' ? 'All' : 'Усі'))}</b></div><div><span>${lg === 'en' ? 'Value range, USD' : 'Діапазон вартості, USD'}</span><b>${esc(val('min') || '0')} – ${esc(val('max') || '∞')}</b></div></div></section>
+    ${sumTable('03 · ' + t.sector, sectorGroups)}${sumTable('04 · ' + t.enterprise, entityGroups)}
+    <section class="report-section"><h2>05 · ${t.priority}</h2><table class="summary-table"><thead><tr><th>${lg === 'en' ? 'Priority' : 'Терміновість'}</th><th>${lg === 'en' ? 'Requirements' : 'Позицій'}</th><th>${t.totalPrice}</th></tr></thead><tbody>${priorityRows.map(x => `<tr><td>${esc(x.name)}</td><td>${x.count}</td><td class="num">${fmt(x.sum)}</td></tr>`).join('')}</tbody></table></section>`}
+    <section class="report-section register-section"><h2>${register ? '' : '06 · '}${t.register}</h2>${table}</section>
+    ${register ? '' : `<section class="report-section methodology"><h2>07 · ${t.method}</h2><p>${t.disclaimer}</p></section>`}
+    ${register ? '' : donorSection(lg)}
+    <footer class="report-footer"><span>${esc(project || t.title)}</span><span>${lg === 'en' ? 'Generated from the NeedsList register' : 'Сформовано на основі реєстру NeedsList'}</span><span>${new Date().toLocaleDateString(lg === 'en' ? 'en-GB' : 'uk-UA')}</span></footer>
+  </article>`;
+}
+
+function exp(type) {
+  const selectedData = getSelectedData();
+  if (!selectedData.length) return toast('Позначте галочками хоча б одну позицію для вивантаження.', 'warn');
+  const lg = val('lang'), t = T[lg], list = rows(lg, selectedData);
+  const total = selectedData.reduce((a, n) => a + Number(n.total_usd || 0), 0);
+  const cols = lg === 'en'
+    ? ['#', t.entity, t.need, t.unit, t.qty, t.specs, t.unitPrice, t.totalPrice, 'Priority', t.justification, t.country, t.manufacturers, t.sectorCol]
+    : ['№', t.entity, t.need, t.unit, t.qty, t.specs, t.unitPrice, t.totalPrice, 'Терміновість', t.justification, t.country, t.manufacturers, t.sectorCol];
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet([cols, ...list, [t.total, '', '', '', '', '', '', total]]);
+  ws['!cols'] = cols.map((_, i) => ({ wch: [6, 24, 32, 12, 10, 35, 16, 17, 15, 38, 18, 25, 22][i] }));
+  ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: list.length, c: cols.length - 1 } }) };
+  XLSX.utils.book_append_sheet(wb, ws, 'Needs Register');
+  const name = `needs_assessment_${(val('donorProfile') || 'generic')}_${lg}_${new Date().toISOString().slice(0, 10)}`;
+  if (type === 'xlsx') return XLSX.writeFile(wb, name + '.xlsx');
+  const csv = XLSX.utils.sheet_to_csv(ws);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '.csv';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+
+
+/** Official PDF report (pdfMake) — structure inspired by PortSecurity */
+function exportNeedsPdf() {
+  if (typeof pdfMake === "undefined") {
+    toast("PDF-бібліотека недоступна — відкрито системний друк", "warn");
+    window.print();
+    return;
+  }
+  const selectedData = getSelectedData();
+  if (!selectedData.length) return toast("Позначте галочками хоча б одну позицію.", "warn");
+  const lg = val("lang");
+  const t = T[lg];
+  const list = rows(lg, selectedData);
+  const total = selectedData.reduce((a, n) => a + Number(n.total_usd || 0), 0);
+  const urgent = selectedData.filter(n => n.urgency === "нагальна").length;
+  const project = val("project") || t.title;
+  const now = new Date().toLocaleString(lg === "en" ? "en-GB" : "uk-UA");
+
+  const headers = lg === "en"
+    ? ["#", t.entity, t.need, t.qty, t.unit, t.totalPrice, "Priority", t.sectorCol]
+    : ["№", t.entity, t.need, t.qty, t.unit, t.totalPrice, "Терміновість", t.sectorCol];
+
+  const body = [
+    headers.map(h => ({ text: h, style: "th" })),
+    ...list.map((r, i) => [
+      String(i + 1),
+      String(r[1] || ""),
+      String(r[2] || ""),
+      String(r[4] || ""),
+      String(r[3] || ""),
+      String(r[7] || ""),
+      String(r[8] || ""),
+      String(r[12] || "")
+    ])
+  ];
+
+  const channelLabel = (val("dest") && destMap[val("dest")]) ? (destMap[val("dest")].name || "—") : "—";
+
+  pdfMake.createPdf({
+    pageSize: "A4",
+    pageOrientation: "landscape",
+    pageMargins: [22, 28, 22, 32],
+    content: [
+      {
+        columns: [
+          {
+            width: "*",
+            stack: [
+              { text: lg === "en" ? "MINISTRY FOR RESTORATION, INFRASTRUCTURE AND TRANSPORT OF UKRAINE" : "МІНІСТЕРСТВО З ВІДНОВЛЕННЯ, ІНФРАСТРУКТУРИ ТА ТРАНСПОРТУ УКРАЇНИ", style: "org" },
+              { text: project, style: "title" },
+              { text: t.subtitle, style: "subtitle" }
+            ]
+          },
+          {
+            width: 150,
+            alignment: "right",
+            stack: [
+              { text: t.generated, style: "metaLabel" },
+              { text: now, style: "metaValue" }
+            ]
+          }
+        ],
+        margin: [0, 0, 0, 10]
+      },
+      {
+        table: {
+          widths: ["*", "*", "*", "*"],
+          body: [[
+            { text: [{ text: (lg === "en" ? "Items\n" : "Позицій\n"), style: "kpiLabel" }, { text: String(selectedData.length), style: "kpiValue" }], style: "kpiCell" },
+            { text: [{ text: (lg === "en" ? "Total USD\n" : "Сума, USD\n"), style: "kpiLabel" }, { text: fmt(total), style: "kpiValue" }], style: "kpiCell" },
+            { text: [{ text: (lg === "en" ? "Immediate\n" : "Нагальні\n"), style: "kpiLabel" }, { text: String(urgent), style: "kpiValue" }], style: "kpiCell" },
+            { text: [{ text: (lg === "en" ? "Channel\n" : "Канал\n"), style: "kpiLabel" }, { text: channelLabel, style: "kpiValue" }], style: "kpiCell" }
+          ]]
+        },
+        layout: {
+          hLineWidth: function () { return 0.5; },
+          vLineWidth: function () { return 0.5; },
+          hLineColor: function () { return "#cbd5e1"; },
+          vLineColor: function () { return "#cbd5e1"; },
+          paddingLeft: function () { return 8; },
+          paddingRight: function () { return 8; },
+          paddingTop: function () { return 6; },
+          paddingBottom: function () { return 6; }
+        },
+        margin: [0, 0, 0, 12]
+      },
+      { text: t.register, style: "sectionTitle", margin: [0, 0, 0, 6] },
+      {
+        table: { headerRows: 1, widths: [24, 70, "*", 36, 36, 55, 55, 70], body: body },
+        layout: "lightHorizontalLines"
+      },
+      { text: t.disclaimer, style: "disclaimer", margin: [0, 12, 0, 0] }
+    ],
+    footer: function (currentPage, pageCount) {
+      return {
+        text: (lg === "en" ? "Page " : "Сторінка ") + currentPage + (lg === "en" ? " of " : " з ") + pageCount + "  ·  NeedsList",
+        alignment: "center",
+        fontSize: 7.5,
+        color: "#64748b",
+        margin: [0, 8, 0, 0]
+      };
+    },
+    styles: {
+      org: { fontSize: 8, color: "#64748b", margin: [0, 0, 0, 2] },
+      title: { fontSize: 12, bold: true, color: "#0b3a6f", margin: [0, 0, 0, 1] },
+      subtitle: { fontSize: 9, color: "#1f6fa8" },
+      metaLabel: { fontSize: 7.5, color: "#64748b" },
+      metaValue: { fontSize: 9, bold: true, color: "#0b3a6f" },
+      sectionTitle: { fontSize: 10, bold: true, color: "#0b3a6f" },
+      th: { fontSize: 7.5, bold: true, fillColor: "#0b3a6f", color: "#ffffff" },
+      kpiCell: { fillColor: "#f1f5f9" },
+      kpiLabel: { fontSize: 7.5, color: "#64748b" },
+      kpiValue: { fontSize: 12, bold: true, color: "#0b3a6f" },
+      disclaimer: { fontSize: 7.5, color: "#64748b", italics: true }
+    },
+    defaultStyle: { fontSize: 7.5, color: "#1b2733" }
+  }).download("NeedsList_report_" + (val("donorProfile") || "generic") + "_" + lg + "_" + new Date().toISOString().slice(0, 10) + ".pdf");
+  toast("PDF-звіт сформовано", "success");
+}
+
+/** Word export (HTML WordDocument) — same approach as PortSecurity */
+function exportNeedsWord() {
+  const selectedData = getSelectedData();
+  if (!selectedData.length) return toast("Позначте галочками хоча б одну позицію.", "warn");
+  const lg = val("lang");
+  const t = T[lg];
+  const list = rows(lg, selectedData);
+  const total = selectedData.reduce((a, n) => a + Number(n.total_usd || 0), 0);
+  const project = val("project") || t.title;
+  const now = new Date().toLocaleString(lg === "en" ? "en-GB" : "uk-UA");
+
+  const headers = lg === "en"
+    ? ["#", t.entity, t.need, t.unit, t.qty, t.unitPrice, t.totalPrice, "Priority", t.sectorCol, t.country]
+    : ["№", t.entity, t.need, t.unit, t.qty, t.unitPrice, t.totalPrice, "Терміновість", t.sectorCol, t.country];
+
+  function cell(v) {
+    return String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  const th = headers.map(function (h) {
+    return '<th style="border:1px solid #000;background:#0b3a6f;color:#fff;padding:4px 6px;font-size:10pt">' + cell(h) + "</th>";
+  }).join("");
+
+  const trs = list.map(function (r, i) {
+    const cells = [i + 1, r[1], r[2], r[3], r[4], r[6], r[7], r[8], r[12], r[10]];
+    return "<tr>" + cells.map(function (c) {
+      return '<td style="border:1px solid #333;padding:3px 5px;font-size:9pt;vertical-align:top">' + cell(c) + "</td>";
+    }).join("") + "</tr>";
+  }).join("");
+
+  const org = lg === "en"
+    ? "Ministry for Restoration, Infrastructure and Transport of Ukraine"
+    : "Міністерство з відновлення, інфраструктури та транспорту України";
+
+  const html = [
+    '<!DOCTYPE html>',
+    '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">',
+    "<head><meta charset=\"utf-8\">",
+    "<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom></w:WordDocument></xml><![endif]-->",
+    "<style>body{font-family:Times New Roman,Times,serif;font-size:11pt;color:#1b2733}h1{color:#0b3a6f;font-size:16pt;margin:0 0 4pt}.meta{color:#64748b;font-size:9pt;margin-bottom:12pt}@page Section1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:36pt 36pt 36pt 36pt}div.Section1{page:Section1}table{border-collapse:collapse;width:100%;table-layout:fixed}th,td{word-wrap:break-word;overflow-wrap:anywhere;word-break:break-word}</style>",
+    "</head><body><div class=\"Section1\">",
+    '<p class="meta">' + cell(org) + "</p>",
+    "<h1>" + cell(project) + "</h1>",
+    '<p class="meta">' + cell(t.subtitle) + " · " + cell(t.generated) + ": " + cell(now) + " · " + cell(t.items) + ": " + selectedData.length + " · " + cell(t.amount) + ": " + fmt(total) + " USD</p>",
+    "<h2 style=\"color:#0b3a6f;font-size:12pt\">" + cell(t.register) + "</h2>",
+    "<table><thead><tr>" + th + "</tr></thead><tbody>" + trs + "</tbody></table>",
+    '<p style="margin-top:14pt;font-size:9pt;color:#64748b;font-style:italic">' + cell(t.disclaimer) + "</p>",
+    "</div></body></html>"
+  ].join("\n");
+
+  const blob = new Blob(["\ufeff" + html], { type: "application/msword" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "NeedsList_report_" + (val("donorProfile") || "generic") + "_" + lg + "_" + new Date().toISOString().slice(0, 10) + ".doc";
+  a.click();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1500);
+  toast("Word-документ сформовано", "success");
+}
+
+</script>
+</body></html>
