@@ -85,7 +85,14 @@ const v = id => $(id).value.trim();
 })();
 
 async function loadSectors() {
-  const { data } = await sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua');
+  const { data, error } = await sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua');
+  if (error) {
+    console.error('nl_sectors load error:', error);
+    toast('Не вдалося завантажити сектори з сервера. Показано резервний список.', 'warn');
+  } else if (!Array.isArray(data) || !data.length) {
+    console.warn('nl_sectors returned empty list');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   sectors = (Array.isArray(data) && data.length) ? data : FALLBACK_SECTORS;
   $('sector').innerHTML = '<option value="" disabled selected>— Оберіть сектор потреби —</option>' +
     sectors.map(s => `<option value="${esc(s.id)}">${esc(sectorFullName(s, 'uk'))}</option>`).join('');

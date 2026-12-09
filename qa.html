@@ -206,6 +206,10 @@ async function load() {
   if (failed) { setStatus($('results'), { error: 'Не вдалося завантажити дані: ' + failed.error.message }); return; }
   needs = nr.data || [];
   enterprises = er.data || [];
+  if (!Array.isArray(sr.data) || !sr.data.length) {
+    console.warn('nl_sectors returned empty list (qa)');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   sectors = (Array.isArray(sr.data) && sr.data.length) ? sr.data : FALLBACK_SECTORS;
   destinations = dr.data || [];
   const selected = $('enterprise').value;

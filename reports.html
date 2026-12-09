@@ -99,6 +99,13 @@ const val = id => $(id).value;
     sb.from('nl_sectors').select('id,code,name_ua,name_en').order('name_ua'),
     sb.from('nl_destinations').select('*').order('name')
   ]);
+  if (s.error) {
+    console.error('nl_sectors load error (reports):', s.error);
+    toast('Не вдалося завантажити сектори з сервера. Показано резервний список.', 'warn');
+  } else if (!Array.isArray(s.data) || !s.data.length) {
+    console.warn('nl_sectors returned empty list (reports)');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   const sList = (Array.isArray(s.data) && s.data.length) ? s.data : FALLBACK_SECTORS;
   (e.data || []).forEach(x => entMap[String(x.id)] = x);
   sList.forEach(x => secMap[String(x.id)] = x);

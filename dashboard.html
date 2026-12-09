@@ -128,6 +128,13 @@ function render() {
   const d = snapshot, ok = k => !d[k]?.error, arr = k => d[k]?.data || [], count = k => arr(k).length;
   const needs = arr('needs'), projects = arr('projects'), assist = arr('assistance'), tx = arr('transactions'), activities = arr('activities'), risks = arr('risks'), ind = arr('indicators');
   const rawSectors = arr('sectors');
+  if (d.sectors?.error) {
+    console.error('nl_sectors load error (dashboard):', d.sectors.error);
+    toast('Не вдалося завантажити сектори з сервера. Показано резервний список.', 'warn');
+  } else if (!rawSectors.length) {
+    console.warn('nl_sectors returned empty list (dashboard)');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   const sectors = rawSectors.length ? rawSectors : FALLBACK_SECTORS;
   const secMap = Object.fromEntries(sectors.map(s => [String(s.id), sectorFullName(s, 'uk')]));
   const entMap = Object.fromEntries(arr('enterprises').map(e => [String(e.id), e.name]));

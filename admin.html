@@ -310,6 +310,10 @@ async function loadDashboard() {
 
   const ns = nr.data || [];
   const es = er.data || [];
+  if (!Array.isArray(sr.data) || !sr.data.length) {
+    console.warn('nl_sectors returned empty list (dashboard)');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   const ss = (sr.data && sr.data.length) ? sr.data : FALLBACK_SECTORS;
   const ds = dr.data || [];
 
@@ -411,6 +415,13 @@ async function loadRefs() {
     sb.from('nl_sectors').select('*').order('name_ua'),
     sb.from('nl_destinations').select('*').order('name')
   ]);
+  if (sRes.error) {
+    console.error('nl_sectors load error (admin refs):', sRes.error);
+    toast('Не вдалося завантажити сектори з сервера. Показано резервний список.', 'warn');
+  } else if (!Array.isArray(sRes.data) || !sRes.data.length) {
+    console.warn('nl_sectors returned empty list (admin refs)');
+    toast('Список секторів порожній. Показано резервний список.', 'warn');
+  }
   ents = eRes.data || [];
   secs = (Array.isArray(sRes.data) && sRes.data.length) ? sRes.data : FALLBACK_SECTORS;
   dsts = dRes.data || [];
