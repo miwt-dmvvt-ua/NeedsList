@@ -12,6 +12,14 @@
     document.head.appendChild(l);
   }
 </script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/pdfmake.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.10/build/vfs_fonts.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/js/config.js"></script>
+<script src="assets/js/common.js"></script>
+<script src="assets/js/export-forma.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 <script src="assets/js/ui-motion.js" defer></script>
 </head>
@@ -125,6 +133,7 @@ const val = id => $(id).value;
   $('profile').onchange = render;
   $('donorProfile').onchange = () => { renderProfileFields(); render(); };
   $('xl').onclick = () => exp('xlsx');
+  if ($('repFormExcel')) $('repFormExcel').onclick = () => exportNeedsFormExcel(getSelectedData(), Object.values(entMap));
   $('csv').onclick = () => exp('csv');
   $('pr').onclick = () => window.print();
   if ($('pdfBtn')) $('pdfBtn').onclick = () => exportNeedsPdf();
