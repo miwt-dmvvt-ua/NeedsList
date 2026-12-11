@@ -72,12 +72,6 @@
     </div>
   </div>
 
-  <div class="download-group">
-        <button type="button" id="dlExcel" class="btn-excel">⬇ Excel (обрані)</button>
-        <button type="button" id="dlFormExcel" class="ghost">⬇ Форма (Excel)</button>
-        <button type="button" id="dlCsv" class="ghost">⬇ Завантажити CSV (обрані)</button>
-      </div>
-
   <div id="ntable" class="wrap card"></div>
   <div id="needsPager"></div>
 </section>
@@ -154,6 +148,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/config.js"></script>
 <script src="assets/js/common.js"></script>
+<script src="assets/js/export-forma.js"></script>
 <script>
 let U, ents = [], secs = [], dsts = [], needs = [], selectedIds = new Set();
 let needsPage = 1, needsPageSize = 50;
@@ -287,11 +282,9 @@ function switchAdminTab(tabId) {
   if ($('clearBatchDest')) $('clearBatchDest').addEventListener('click', clearBatchDestination);
   if ($('dlExcel')) $('dlExcel').addEventListener('click', () => exportSelectedNeeds('xlsx'));
   if ($('dlFormExcel')) $('dlFormExcel').addEventListener('click', () => {
-      const chosen = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
-      exportNeedsFormExcel(chosen, ents);
-    });
-  if ($('dlCsv')) $('dlCsv').addEventListener('click', () => exportSelectedNeeds('csv'));
-  
+    const chosen = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
+    exportNeedsFormExcel(chosen, ents);
+  });
   if ($('dlCsv')) $('dlCsv').addEventListener('click', () => exportSelectedNeeds('csv'));
   if ($('refreshDash')) $('refreshDash').addEventListener('click', loadDashboard);
 
