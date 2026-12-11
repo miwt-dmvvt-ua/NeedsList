@@ -285,8 +285,7 @@ function switchAdminTab(tabId) {
   if ($('applyBatchDest')) $('applyBatchDest').addEventListener('click', applyBatchDestination);
   if ($('clearBatchDest')) $('clearBatchDest').addEventListener('click', clearBatchDestination);
   if ($('dlExcel')) $('dlExcel').addEventListener('click', () => exportSelectedNeeds('xlsx'));
-  if ($('dlExcel')) $('dlExcel').addEventListener('click', () => exportSelectedNeeds('xlsx'));
-    if ($('dlFormExcel')) $('dlFormExcel').addEventListener('click', () => {
+  if ($('dlFormExcel')) $('dlFormExcel').addEventListener('click', () => {
       const chosen = getFilteredNeeds().filter(n => selectedIds.has(String(n.id)));
       exportNeedsFormExcel(chosen, ents);
     });
